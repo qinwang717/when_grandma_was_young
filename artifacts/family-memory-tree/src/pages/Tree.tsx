@@ -681,6 +681,13 @@ export default function Tree() {
   const lastPinchDist = useRef<number | null>(null);
   const hasCentered = useRef<number | null>(null); // tracks which perspectiveId has been centered
 
+  // Live refs so zoomToNode doesn't need scale/pan as deps
+  const scaleRef = useRef(scale);
+  const panRef = useRef(pan);
+  useEffect(() => { scaleRef.current = scale; }, [scale]);
+  useEffect(() => { panRef.current = pan; }, [pan]);
+  const animRaf = useRef<number | null>(null);
+
   // Edge visibility
   const [edgesVisible, setEdgesVisible] = useState({ top: false, bottom: false, left: false, right: false });
 
@@ -770,6 +777,41 @@ export default function Tree() {
       y: H / 2 - node.y * currentScale,
     });
   }, []);
+
+  // ── Smooth zoom-to-node on tap ──────────────────────────────────────────────
+  const zoomToNode = useCallback((node: LayoutNode) => {
+    if (!containerRef.current) return;
+    const { clientWidth: W, clientHeight: H } = containerRef.current;
+
+    // Target: at least FOCUS_ZOOM_LEVEL; if already zoomed in further, stay there
+    const targetScale = Math.max(FOCUS_ZOOM_LEVEL, scaleRef.current);
+    const targetPan = {
+      x: W / 2 - node.x * targetScale,
+      y: H / 2 - node.y * targetScale,
+    };
+
+    const startScale = scaleRef.current;
+    const startPan = { ...panRef.current };
+    const duration = 320;
+    const startTime = performance.now();
+    const ease = (t: number) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    if (animRaf.current !== null) cancelAnimationFrame(animRaf.current);
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const e = ease(t);
+      setScale(startScale + (targetScale - startScale) * e);
+      setPan({
+        x: startPan.x + (targetPan.x - startPan.x) * e,
+        y: startPan.y + (targetPan.y - startPan.y) * e,
+      });
+      if (t < 1) animRaf.current = requestAnimationFrame(tick);
+      else animRaf.current = null;
+    };
+
+    animRaf.current = requestAnimationFrame(tick);
+  }, []); // deps via refs — stable reference
 
   useEffect(() => {
     if (!perspectiveNode || !containerRef.current) return;
@@ -1020,7 +1062,11 @@ export default function Tree() {
                   node={node}
                   isSelf={node.member.id === myMember?.id}
                   isSelected={node.member.id === (focusedNode?.member.id ?? selectedMemberId)}
-                  onClick={() => setSelectedMemberId(node.member.id)}
+                  onClick={() => {
+                    setSelectedMemberId(node.member.id);
+                    setDismissedMemberId(null);
+                    zoomToNode(node);
+                  }}
                   perspectiveId={activePerspectiveId ?? -1}
                   nodeMap={nodeMap}
                   rels={relationships}
