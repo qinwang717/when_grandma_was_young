@@ -44,6 +44,8 @@ function formatMember(m: typeof familyMembersTable.$inferSelect, memoryCount = 0
     hometown: m.hometown,
     currentLocation: m.currentLocation,
     occupation: m.occupation,
+    lunarBirthday: m.lunarBirthday,
+    languages: m.languages,
     bio: m.bio,
     profilePhotoUrl: m.profilePhotoUrl,
     linkedUserId: m.linkedUserId,
@@ -197,7 +199,7 @@ router.patch("/:memberId", requireAuth, async (req: Request, res: Response): Pro
   const fields = [
     "firstName", "lastName", "nickname", "birthday", "birthdayApproximate",
     "deathDate", "deathDateApproximate", "hometown", "currentLocation",
-    "occupation", "bio", "profilePhotoUrl", "linkedUserId",
+    "occupation", "lunarBirthday", "languages", "bio", "profilePhotoUrl", "linkedUserId",
   ];
 
   for (const field of fields) {

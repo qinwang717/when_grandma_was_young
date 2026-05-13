@@ -930,6 +930,12 @@ components:
           type: ["string", "null"]
         occupation:
           type: ["string", "null"]
+        lunarBirthday:
+          type: ["string", "null"]
+          description: Lunar calendar birthday (e.g. 五月初八)
+        languages:
+          type: ["string", "null"]
+          description: Comma-separated languages spoken
         bio:
           type: ["string", "null"]
         profilePhotoUrl:
@@ -968,6 +974,10 @@ components:
           type: string
         occupation:
           type: string
+        lunarBirthday:
+          type: string
+        languages:
+          type: string
         bio:
           type: string
         profilePhotoUrl:
@@ -997,6 +1007,10 @@ components:
         currentLocation:
           type: string
         occupation:
+          type: string
+        lunarBirthday:
+          type: string
+        languages:
           type: string
         bio:
           type: string

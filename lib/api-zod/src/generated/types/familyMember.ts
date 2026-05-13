@@ -25,6 +25,16 @@ export interface FamilyMember {
   currentLocation?: string | null;
   /** @nullable */
   occupation?: string | null;
+  /**
+   * Lunar calendar birthday (e.g. 五月初八)
+   * @nullable
+   */
+  lunarBirthday?: string | null;
+  /**
+   * Comma-separated languages spoken
+   * @nullable
+   */
+  languages?: string | null;
   /** @nullable */
   bio?: string | null;
   /** @nullable */

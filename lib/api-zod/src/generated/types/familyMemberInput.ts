@@ -17,6 +17,8 @@ export interface FamilyMemberInput {
   hometown?: string;
   currentLocation?: string;
   occupation?: string;
+  lunarBirthday?: string;
+  languages?: string;
   bio?: string;
   profilePhotoUrl?: string;
   linkedUserId?: number;

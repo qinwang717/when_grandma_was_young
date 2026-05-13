@@ -15,6 +15,8 @@ export const familyMembersTable = pgTable("family_members", {
   hometown: text("hometown"),
   currentLocation: text("current_location"),
   occupation: text("occupation"),
+  lunarBirthday: text("lunar_birthday"),
+  languages: text("languages"),
   bio: text("bio"),
   profilePhotoUrl: text("profile_photo_url"),
   linkedUserId: integer("linked_user_id"),

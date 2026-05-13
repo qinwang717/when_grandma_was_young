@@ -120,6 +120,16 @@ export interface FamilyMember {
   currentLocation?: string | null;
   /** @nullable */
   occupation?: string | null;
+  /**
+   * Lunar calendar birthday (e.g. 五月初八)
+   * @nullable
+   */
+  lunarBirthday?: string | null;
+  /**
+   * Comma-separated languages spoken
+   * @nullable
+   */
+  languages?: string | null;
   /** @nullable */
   bio?: string | null;
   /** @nullable */
@@ -145,6 +155,8 @@ export interface FamilyMemberInput {
   hometown?: string;
   currentLocation?: string;
   occupation?: string;
+  lunarBirthday?: string;
+  languages?: string;
   bio?: string;
   profilePhotoUrl?: string;
   linkedUserId?: number;
@@ -161,6 +173,8 @@ export interface FamilyMemberUpdate {
   hometown?: string;
   currentLocation?: string;
   occupation?: string;
+  lunarBirthday?: string;
+  languages?: string;
   bio?: string;
   profilePhotoUrl?: string;
 }

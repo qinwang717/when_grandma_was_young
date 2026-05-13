@@ -1,0 +1,84 @@
+Implement the focused member brief profile card for the immersive mobile family tree.
+
+The card appears only when a member node is sufficiently zoomed-in and centered/focused. It should not open a detail page automatically.
+
+Card content must include:
+
+1. Photo / portrait
+2. Name (official)
+3. Name (known as)
+4. Relation to current POV
+5. Birthday
+   - support Lunar or Solar birthday
+   - if both exist, show both
+6. Place of birth
+7. Language
+8. Occupation
+9. One short memory line
+   - from the current POV person if available
+   - otherwise from shared family memory
+
+Example content structure:
+
+Name Official: Wang Juan 王娟
+Known As: Mama
+Relation to Current POV: Mother
+Birthday: Lunar: 五月初八 / Solar: 1963-06-21
+Place of Birth: Meizhou, Guangdong, China
+Language: Hakka, Mandarin, Cantonese
+Occupation: Primary School Teacher
+Memory: “Mama taught me how to be gentle, but also how to be strong when it matters.” — Li Ming
+
+Visual style:
+- warm vintage archive aesthetic
+- cream paper background
+- sepia/dark brown typography
+- soft rounded card
+- thin warm border
+- subtle shadow
+- paper grain texture if available
+- large portrait area
+- memory line should feel handwritten or quote-like
+- use gentle dividers between information rows
+- keep it elegant, emotional, and readable
+
+Layout:
+- Mobile-first bottom sheet / floating card
+- On mobile, card should slide up from the bottom when focused
+- On larger screens, card can appear as a floating panel beside/below the focused node
+- Include a close “×” button
+- Keep the selected node visible above or behind the card
+- Surrounding nodes can be softly dimmed or blurred when the card is open
+
+Buttons:
+- Primary button:
+  `Change to [member name]'s perspective`
+- Secondary button:
+  `See more about [member name]`
+
+Interaction rules:
+- Zoom into / center a node enough = show this brief card
+- Zoom out below threshold = hide card
+- Pan away from focused node = hide card
+- Tap close = hide card
+- Tap node itself should not open detailed page
+- Detail page opens only from:
+  `See more about [member name]`
+- Perspective changes only from:
+  `Change to [member name]'s perspective`
+
+Data model additions:
+```ts
+type FamilyMember = {
+  id: string;
+  officialName: string;
+  knownAs?: string;
+  portraitUrl?: string;
+  birthDate?: {
+    solar?: string;
+    lunar?: string;
+  };
+  placeOfBirth?: string;
+  languages?: string[];
+  occupation?: string;
+};

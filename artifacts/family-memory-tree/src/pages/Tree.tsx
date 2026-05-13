@@ -4,6 +4,7 @@ import {
   useListFamilyMembers,
   useListRelationships,
   useGetMe,
+  useListMemberMemories,
 } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,7 +18,11 @@ type Member = {
   lastName: string;
   nickname?: string | null;
   birthday?: string | null;
+  lunarBirthday?: string | null;
   deathDate?: string | null;
+  hometown?: string | null;
+  occupation?: string | null;
+  languages?: string | null;
   bio?: string | null;
   profilePhotoUrl?: string | null;
   linkedUserId?: number | null;
@@ -367,6 +372,7 @@ function getRelationLabel(
 function MemberProfileCard({
   member,
   perspectiveId,
+  familyId,
   nodeMap,
   rels,
   onSwitchPerspective,
@@ -376,6 +382,7 @@ function MemberProfileCard({
 }: {
   member: Member | null;
   perspectiveId: number;
+  familyId: number;
   nodeMap: Map<number, LayoutNode>;
   rels: Rel[];
   onSwitchPerspective: (id: number) => void;
@@ -383,93 +390,159 @@ function MemberProfileCard({
   onDismiss: () => void;
   show: boolean;
 }) {
+  const { data: memories } = useListMemberMemories(
+    familyId,
+    member?.id ?? 0,
+    { query: { enabled: show && !!member && !!familyId, queryKey: ["memberMemories", familyId, member?.id] } },
+  );
+
   if (!member) return null;
+
   const isPerspectiveCenter = member.id === perspectiveId;
   const relationLabel = getRelationLabel(member.id, perspectiveId, nodeMap, rels);
-  const years = formatYears(member);
+
+  // Build info rows — only include rows with actual data
+  const birthdayParts = [
+    member.lunarBirthday ? `Lunar: ${member.lunarBirthday}` : null,
+    member.birthday ? `Solar: ${member.birthday.slice(0, 10)}` : null,
+  ].filter(Boolean).join("  ·  ");
+
+  type InfoRow = { label: string; value: string };
+  const infoRows: InfoRow[] = [
+    { label: "Name (Official)", value: fullName(member) },
+    member.nickname ? { label: "Known As", value: member.nickname } : null,
+    relationLabel ? { label: "Relation", value: relationLabel } : null,
+    birthdayParts ? { label: "Birthday", value: birthdayParts } : null,
+    member.hometown ? { label: "Place of Birth", value: member.hometown } : null,
+    member.languages ? { label: "Language", value: member.languages } : null,
+    member.occupation ? { label: "Occupation", value: member.occupation } : null,
+  ].filter((r): r is InfoRow => r !== null);
+
+  // Pick one memory — prefer non-empty content
+  const memory = memories?.find((m) => m.content) ?? memories?.[0];
 
   return (
     <div
       className="absolute left-0 right-0 bottom-0 z-30 transition-transform duration-300 ease-out"
-      style={{ transform: show ? "translateY(0)" : "translateY(110%)", pointerEvents: show ? "auto" : "none" }}
+      style={{ transform: show ? "translateY(0)" : "translateY(115%)", pointerEvents: show ? "auto" : "none" }}
     >
-      <div className="mx-3 mb-3 bg-[#FDFAF5] border border-[#D4C4A8]/70 rounded-2xl shadow-2xl overflow-hidden">
-        {/* Drag handle bar */}
-        <div className="flex justify-center pt-3 pb-1.5">
-          <div className="w-8 h-1 bg-[#C8B89A]/50 rounded-full" />
+      {/* Card */}
+      <div className="mx-2 mb-2 rounded-3xl overflow-hidden shadow-2xl" style={{ background: "#FAF5EC", border: "1px solid rgba(196,174,136,0.55)" }}>
+
+        {/* Drag handle */}
+        <div className="flex justify-center pt-3 pb-1">
+          <div className="w-9 h-[3px] rounded-full" style={{ background: "#C8B89A", opacity: 0.5 }} />
         </div>
 
-        <div className="px-4 pb-5 relative">
-          {/* Dismiss button */}
+        {/* ── Portrait + headline ─────────────────────────────────────────── */}
+        <div className="px-4 pt-2 pb-3 flex items-start gap-4 relative">
           <button
             onClick={onDismiss}
-            className="absolute top-0 right-0 w-8 h-8 flex items-center justify-center rounded-full text-[#9B8B7A] active:bg-[#E8DDD0]/60 transition-colors"
+            className="absolute top-0 right-3 w-8 h-8 flex items-center justify-center rounded-full transition-colors active:bg-[#E8DDD0]/60"
+            style={{ color: "#A89070" }}
           >
             <X className="w-4 h-4" />
           </button>
 
-          {/* Member info */}
-          <div className="flex items-start gap-3.5 mb-4">
-            <Avatar className="w-16 h-16 flex-shrink-0 ring-2 ring-[#D4C4A8]/60 ring-offset-2 ring-offset-[#FDFAF5] shadow-sm">
+          {/* Portrait */}
+          <div className="flex-shrink-0">
+            <Avatar
+              className="w-[72px] h-[72px] shadow-md"
+              style={{ boxShadow: "0 0 0 2.5px #D4C4A8, 0 4px 12px rgba(80,50,20,0.18)" }}
+            >
               <AvatarImage src={member.profilePhotoUrl ?? undefined} />
-              <AvatarFallback className="bg-[#F0E6D3] text-[#8B6340] font-serif text-xl">
+              <AvatarFallback
+                className="font-serif text-2xl"
+                style={{ background: "#EDE0C8", color: "#7A5028" }}
+              >
                 {initials(member)}
               </AvatarFallback>
             </Avatar>
-
-            <div className="flex-1 min-w-0 pt-0.5">
-              <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                <h3 className="font-serif text-[#3D2B1A] font-semibold text-[17px] leading-snug">
-                  {member.nickname ? `"${member.nickname}"` : fullName(member)}
-                </h3>
-              </div>
-              {member.nickname && (
-                <p className="text-xs text-[#9B8B7A] -mt-0.5 mb-0.5">{fullName(member)}</p>
-              )}
-              <div className="flex items-center gap-2 flex-wrap">
-                {relationLabel && !isPerspectiveCenter && (
-                  <span className="text-[11px] bg-[#EDE4D8] text-[#7A5C38] px-2 py-0.5 rounded-full font-medium">
-                    {relationLabel}
-                  </span>
-                )}
-                {isPerspectiveCenter && (
-                  <span className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
-                    Viewing
-                  </span>
-                )}
-                {years && (
-                  <span className="text-[11px] text-[#9B8B7A]">{years}</span>
-                )}
-              </div>
-
-              {member.bio ? (
-                <p className="text-[12px] text-[#6B5D4F] mt-2 leading-relaxed line-clamp-2">
-                  {member.bio}
-                </p>
-              ) : (
-                <p className="text-[11px] text-[#B5A080] mt-2 italic">No biography added yet.</p>
-              )}
-            </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex flex-col gap-2.5">
-            {!isPerspectiveCenter && (
-              <button
-                onClick={() => onSwitchPerspective(member.id)}
-                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-[13px] active:opacity-80 transition-opacity shadow-sm"
-              >
-                View tree from {member.firstName}'s perspective
-              </button>
+          {/* Name + relation pill */}
+          <div className="flex-1 min-w-0 pt-1 pr-8">
+            <h3 className="font-serif font-bold leading-tight" style={{ color: "#1E0F00", fontSize: 19 }}>
+              {fullName(member)}
+            </h3>
+            {member.nickname && (
+              <p className="text-[13px] italic mt-0.5" style={{ color: "#7A5028" }}>
+                {member.nickname}
+              </p>
             )}
-            <button
-              onClick={() => onViewProfile(member.id)}
-              className="w-full py-3 rounded-xl border border-[#D4C4A8] bg-white/50 text-[#5C3D1E] font-medium text-[13px] active:opacity-80 transition-opacity"
-            >
-              See more about {member.firstName}
-            </button>
+            {(relationLabel || isPerspectiveCenter) && (
+              <span
+                className="inline-block mt-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                style={{ background: "#EDE4D8", color: "#6B4020" }}
+              >
+                {isPerspectiveCenter ? "You" : relationLabel}
+              </span>
+            )}
           </div>
         </div>
+
+        {/* ── Thin rule ─────────────────────────────────────────────────────── */}
+        <div className="mx-4" style={{ height: 1, background: "rgba(196,174,136,0.4)" }} />
+
+        {/* ── Info rows ─────────────────────────────────────────────────────── */}
+        <div className="px-4 py-3 space-y-2.5">
+          {infoRows.map((row, i) => (
+            <div key={i} className="flex items-start gap-3">
+              {/* Number badge */}
+              <span
+                className="flex-shrink-0 w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-bold mt-[1px]"
+                style={{ background: "#E8DDD0", color: "#8B6340" }}
+              >
+                {i + 1}
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[9px] uppercase tracking-[0.12em] mb-0.5" style={{ color: "#B5A080" }}>
+                  {row.label}
+                </div>
+                <div className="text-[13px] font-medium leading-snug" style={{ color: "#2D1A08" }}>
+                  {row.value}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* ── Memory quote ──────────────────────────────────────────────────── */}
+        {memory && (
+          <>
+            <div className="mx-4" style={{ height: 1, background: "rgba(196,174,136,0.4)" }} />
+            <div className="px-5 py-3">
+              <p className="font-serif text-[13px] italic leading-relaxed" style={{ color: "#5C3D1E" }}>
+                "{memory.content || memory.title}"
+              </p>
+            </div>
+          </>
+        )}
+
+        {/* ── Thin rule ─────────────────────────────────────────────────────── */}
+        <div className="mx-4" style={{ height: 1, background: "rgba(196,174,136,0.4)" }} />
+
+        {/* ── Action buttons ────────────────────────────────────────────────── */}
+        <div className="px-4 py-4 flex flex-col gap-2.5">
+          {!isPerspectiveCenter && (
+            <button
+              onClick={() => onSwitchPerspective(member.id)}
+              className="w-full py-3 rounded-2xl font-semibold text-[13px] active:opacity-80 transition-opacity flex items-center justify-center gap-2"
+              style={{ background: "#2D1A08", color: "#F5EFE6" }}
+            >
+              <span style={{ fontSize: 15 }}>⇄</span>
+              Change to {member.firstName}'s Perspective
+            </button>
+          )}
+          <button
+            onClick={() => onViewProfile(member.id)}
+            className="w-full py-3 rounded-2xl font-medium text-[13px] active:opacity-80 transition-opacity"
+            style={{ border: "1.5px solid #D4C4A8", color: "#4A2E0E", background: "rgba(255,255,255,0.4)" }}
+          >
+            See more about {member.firstName}
+          </button>
+        </div>
+
       </div>
     </div>
   );
@@ -1147,6 +1220,7 @@ export default function Tree() {
           <MemberProfileCard
             member={focusedNode?.member ?? (selectedMemberId ? (members as Member[]).find((m) => m.id === selectedMemberId) ?? null : null)}
             perspectiveId={activePerspectiveId}
+            familyId={activeFamilyId ?? 0}
             nodeMap={nodeMap}
             rels={relationships}
             show={!!focusedNode && !focusedNode.isMe}

@@ -227,6 +227,14 @@ export const ListFamilyMembersResponseItem = zod.object({
   hometown: zod.string().nullish(),
   currentLocation: zod.string().nullish(),
   occupation: zod.string().nullish(),
+  lunarBirthday: zod
+    .string()
+    .nullish()
+    .describe("Lunar calendar birthday (e.g. 五月初八)"),
+  languages: zod
+    .string()
+    .nullish()
+    .describe("Comma-separated languages spoken"),
   bio: zod.string().nullish(),
   profilePhotoUrl: zod.string().nullish(),
   linkedUserId: zod
@@ -259,6 +267,8 @@ export const CreateFamilyMemberBody = zod.object({
   hometown: zod.string().optional(),
   currentLocation: zod.string().optional(),
   occupation: zod.string().optional(),
+  lunarBirthday: zod.string().optional(),
+  languages: zod.string().optional(),
   bio: zod.string().optional(),
   profilePhotoUrl: zod.string().optional(),
   linkedUserId: zod.number().optional(),
@@ -285,6 +295,14 @@ export const GetFamilyMemberResponse = zod.object({
   hometown: zod.string().nullish(),
   currentLocation: zod.string().nullish(),
   occupation: zod.string().nullish(),
+  lunarBirthday: zod
+    .string()
+    .nullish()
+    .describe("Lunar calendar birthday (e.g. 五月初八)"),
+  languages: zod
+    .string()
+    .nullish()
+    .describe("Comma-separated languages spoken"),
   bio: zod.string().nullish(),
   profilePhotoUrl: zod.string().nullish(),
   linkedUserId: zod
@@ -315,6 +333,8 @@ export const UpdateFamilyMemberBody = zod.object({
   hometown: zod.string().optional(),
   currentLocation: zod.string().optional(),
   occupation: zod.string().optional(),
+  lunarBirthday: zod.string().optional(),
+  languages: zod.string().optional(),
   bio: zod.string().optional(),
   profilePhotoUrl: zod.string().optional(),
 });
@@ -332,6 +352,14 @@ export const UpdateFamilyMemberResponse = zod.object({
   hometown: zod.string().nullish(),
   currentLocation: zod.string().nullish(),
   occupation: zod.string().nullish(),
+  lunarBirthday: zod
+    .string()
+    .nullish()
+    .describe("Lunar calendar birthday (e.g. 五月初八)"),
+  languages: zod
+    .string()
+    .nullish()
+    .describe("Comma-separated languages spoken"),
   bio: zod.string().nullish(),
   profilePhotoUrl: zod.string().nullish(),
   linkedUserId: zod
@@ -651,6 +679,14 @@ export const SearchFamilyResponse = zod.object({
       hometown: zod.string().nullish(),
       currentLocation: zod.string().nullish(),
       occupation: zod.string().nullish(),
+      lunarBirthday: zod
+        .string()
+        .nullish()
+        .describe("Lunar calendar birthday (e.g. 五月初八)"),
+      languages: zod
+        .string()
+        .nullish()
+        .describe("Comma-separated languages spoken"),
       bio: zod.string().nullish(),
       profilePhotoUrl: zod.string().nullish(),
       linkedUserId: zod
