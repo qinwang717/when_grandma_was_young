@@ -427,7 +427,7 @@ function MemberProfileCard({
       style={{ transform: show ? "translateY(0)" : "translateY(115%)", pointerEvents: show ? "auto" : "none" }}
     >
       {/* Card */}
-      <div className="mx-2 mb-2 rounded-3xl overflow-hidden shadow-2xl" style={{ background: "#FAF5EC", border: "1px solid rgba(196,174,136,0.55)" }}>
+      <div className="mx-2 mb-2 rounded-3xl overflow-hidden shadow-2xl" style={{ background: "rgba(250,245,236,0.72)", backdropFilter: "blur(20px) saturate(1.4)", WebkitBackdropFilter: "blur(20px) saturate(1.4)", border: "1px solid rgba(196,174,136,0.45)" }}>
 
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1">
