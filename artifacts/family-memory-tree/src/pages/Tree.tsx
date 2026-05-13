@@ -7,15 +7,17 @@ import {
 } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft } from "lucide-react";
+import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft, X } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Member = {
   id: number;
   firstName: string;
   lastName: string;
+  nickname?: string | null;
   birthday?: string | null;
   deathDate?: string | null;
+  bio?: string | null;
   profilePhotoUrl?: string | null;
   linkedUserId?: number | null;
 };
@@ -42,6 +44,7 @@ const initials = (m: Member) => `${m.firstName?.[0] ?? ""}${m.lastName?.[0] ?? "
 const bYear = (m: Member | undefined) => m?.birthday ? parseInt(m.birthday.slice(0, 4)) : 9999;
 
 // ── Layout constants ──────────────────────────────────────────────────────────
+const FOCUS_ZOOM_LEVEL = 1.3;
 const COL_W = 120;
 const ROW_H = 210;
 const NODE_R = 38;
@@ -315,10 +318,149 @@ function SpouseLines({ edges, nodeMap }: { edges: LayoutEdge[]; nodeMap: Map<num
   );
 }
 
+// ── Relationship label ────────────────────────────────────────────────────────
+function getRelationLabel(
+  memberId: number,
+  perspectiveId: number,
+  nodeMap: Map<number, LayoutNode>,
+  rels: Rel[],
+): string {
+  if (memberId === perspectiveId) return "Viewing";
+  const node = nodeMap.get(memberId);
+  const gen = node?.gen;
+  if (gen === undefined) return "";
+  const isSpouse = rels.some(
+    (r) => r.type === "spouse" &&
+      ((r.fromMemberId === memberId && r.toMemberId === perspectiveId) ||
+       (r.fromMemberId === perspectiveId && r.toMemberId === memberId)),
+  );
+  if (isSpouse) return "Spouse";
+  if (gen === 1) return "Parent";
+  if (gen === 2) return "Grandparent";
+  if (gen === 3) return "Great-grandparent";
+  if (gen > 3) return `Ancestor (${gen}×)`;
+  if (gen === -1) return "Child";
+  if (gen === -2) return "Grandchild";
+  if (gen === -3) return "Great-grandchild";
+  if (gen < -3) return `Descendant (${Math.abs(gen)}×)`;
+  return "Same generation";
+}
+
+// ── Member profile card ───────────────────────────────────────────────────────
+function MemberProfileCard({
+  member,
+  perspectiveId,
+  nodeMap,
+  rels,
+  onSwitchPerspective,
+  onViewProfile,
+  onDismiss,
+  show,
+}: {
+  member: Member;
+  perspectiveId: number;
+  nodeMap: Map<number, LayoutNode>;
+  rels: Rel[];
+  onSwitchPerspective: (id: number) => void;
+  onViewProfile: (id: number) => void;
+  onDismiss: () => void;
+  show: boolean;
+}) {
+  const isPerspectiveCenter = member.id === perspectiveId;
+  const relationLabel = getRelationLabel(member.id, perspectiveId, nodeMap, rels);
+  const years = formatYears(member);
+
+  return (
+    <div
+      className="absolute left-0 right-0 bottom-0 z-30 transition-transform duration-300 ease-out"
+      style={{ transform: show ? "translateY(0)" : "translateY(110%)", pointerEvents: show ? "auto" : "none" }}
+    >
+      <div className="mx-3 mb-3 bg-[#FDFAF5] border border-[#D4C4A8]/70 rounded-2xl shadow-2xl overflow-hidden">
+        {/* Drag handle bar */}
+        <div className="flex justify-center pt-3 pb-1.5">
+          <div className="w-8 h-1 bg-[#C8B89A]/50 rounded-full" />
+        </div>
+
+        <div className="px-4 pb-5 relative">
+          {/* Dismiss button */}
+          <button
+            onClick={onDismiss}
+            className="absolute top-0 right-0 w-8 h-8 flex items-center justify-center rounded-full text-[#9B8B7A] active:bg-[#E8DDD0]/60 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          {/* Member info */}
+          <div className="flex items-start gap-3.5 mb-4">
+            <Avatar className="w-16 h-16 flex-shrink-0 ring-2 ring-[#D4C4A8]/60 ring-offset-2 ring-offset-[#FDFAF5] shadow-sm">
+              <AvatarImage src={member.profilePhotoUrl ?? undefined} />
+              <AvatarFallback className="bg-[#F0E6D3] text-[#8B6340] font-serif text-xl">
+                {initials(member)}
+              </AvatarFallback>
+            </Avatar>
+
+            <div className="flex-1 min-w-0 pt-0.5">
+              <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                <h3 className="font-serif text-[#3D2B1A] font-semibold text-[17px] leading-snug">
+                  {member.nickname ? `"${member.nickname}"` : fullName(member)}
+                </h3>
+              </div>
+              {member.nickname && (
+                <p className="text-xs text-[#9B8B7A] -mt-0.5 mb-0.5">{fullName(member)}</p>
+              )}
+              <div className="flex items-center gap-2 flex-wrap">
+                {relationLabel && !isPerspectiveCenter && (
+                  <span className="text-[11px] bg-[#EDE4D8] text-[#7A5C38] px-2 py-0.5 rounded-full font-medium">
+                    {relationLabel}
+                  </span>
+                )}
+                {isPerspectiveCenter && (
+                  <span className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
+                    Viewing
+                  </span>
+                )}
+                {years && (
+                  <span className="text-[11px] text-[#9B8B7A]">{years}</span>
+                )}
+              </div>
+
+              {member.bio ? (
+                <p className="text-[12px] text-[#6B5D4F] mt-2 leading-relaxed line-clamp-2">
+                  {member.bio}
+                </p>
+              ) : (
+                <p className="text-[11px] text-[#B5A080] mt-2 italic">No biography added yet.</p>
+              )}
+            </div>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex flex-col gap-2.5">
+            {!isPerspectiveCenter && (
+              <button
+                onClick={() => onSwitchPerspective(member.id)}
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-[13px] active:opacity-80 transition-opacity shadow-sm"
+              >
+                View tree from {member.firstName}'s perspective
+              </button>
+            )}
+            <button
+              onClick={() => onViewProfile(member.id)}
+              className="w-full py-3 rounded-xl border border-[#D4C4A8] bg-white/50 text-[#5C3D1E] font-medium text-[13px] active:opacity-80 transition-opacity"
+            >
+              See more about {member.firstName}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Member node ────────────────────────────────────────────────────────────────
 function MemberNode({
-  node, isSelf, onClick,
-}: { node: LayoutNode; isSelf: boolean; onClick: () => void }) {
+  node, isSelf, isSelected, onClick,
+}: { node: LayoutNode; isSelf: boolean; isSelected: boolean; onClick: () => void }) {
   const { member, isMe } = node;
   const dead = !!member.deathDate;
   const size = isMe ? NODE_R * 2 + 10 : NODE_R * 2;
@@ -334,12 +476,14 @@ function MemberNode({
         <div className="relative">
           <Avatar
             style={{ width: size, height: size }}
-            className={`shadow-md transition-transform duration-150 group-hover:scale-110 ${
+            className={`shadow-md transition-all duration-150 group-hover:scale-110 ${
               isMe
                 ? "ring-4 ring-primary ring-offset-3 ring-offset-[#F5EFE6]"
-                : dead
-                  ? "ring-2 ring-muted-foreground/20 ring-offset-1 opacity-70"
-                  : "ring-2 ring-border/50 ring-offset-1 ring-offset-[#F5EFE6]"
+                : isSelected
+                  ? "ring-3 ring-amber-500 ring-offset-2 ring-offset-[#F5EFE6] scale-105"
+                  : dead
+                    ? "ring-2 ring-muted-foreground/20 ring-offset-1 opacity-70"
+                    : "ring-2 ring-border/50 ring-offset-1 ring-offset-[#F5EFE6]"
             }`}
           >
             <AvatarImage src={member.profilePhotoUrl ?? undefined} />
@@ -358,7 +502,6 @@ function MemberNode({
               <span className="text-[7px] text-muted-foreground leading-none">†</span>
             </span>
           )}
-          {/* Center badge: "ME" when is the perspective center, "You" when it's the actual logged-in user (but not center) */}
           {isMe && (
             <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm">
               Viewing
@@ -375,7 +518,9 @@ function MemberNode({
             className={`text-[11px] font-medium leading-tight transition-colors ${
               isMe
                 ? "text-primary font-semibold group-hover:text-primary/80"
-                : "text-foreground/90 group-hover:text-primary"
+                : isSelected
+                  ? "text-amber-700 font-semibold"
+                  : "text-foreground/90 group-hover:text-primary"
             }`}
           >
             {fullName(member)}
@@ -498,6 +643,9 @@ export default function Tree() {
   // Who is the current center of perspective (defaults to logged-in user's member)
   const [perspectiveMemberId, setPerspectiveMemberId] = useState<number | null>(null);
 
+  // Selected member (tapping a node selects it; card shows when focused)
+  const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
+
   // Once myMember loads, set initial perspective
   useEffect(() => {
     if (myMember && perspectiveMemberId === null) {
@@ -520,6 +668,22 @@ export default function Tree() {
   const perspectiveNode = layout?.nodes.find((n) => n.isMe);
   const isViewingOther = activePerspectiveId !== myMember?.id;
   const perspectiveMember = members.find((m) => m.id === activePerspectiveId);
+
+  // Selected node + focus detection
+  const selectedNode = selectedMemberId ? nodeMap.get(selectedMemberId) : null;
+  const selectedMember = selectedMemberId ? (members as Member[]).find((m) => m.id === selectedMemberId) : null;
+  const isFocused = useMemo(() => {
+    if (!selectedMemberId || !selectedNode || scale < FOCUS_ZOOM_LEVEL) return false;
+    const W = containerRef.current?.clientWidth ?? 0;
+    const H = containerRef.current?.clientHeight ?? 0;
+    if (!W || !H) return false;
+    const screenX = pan.x + selectedNode.x * scale;
+    const screenY = pan.y + selectedNode.y * scale;
+    return (
+      Math.abs(screenX - W / 2) < W * 0.4 &&
+      Math.abs(screenY - H / 2) < H * 0.45
+    );
+  }, [selectedMemberId, selectedNode, scale, pan]);
 
   // ── Center on perspective node whenever it changes ─────────────────────────
   const doCenterOn = useCallback((node: LayoutNode, currentScale: number) => {
@@ -656,12 +820,14 @@ export default function Tree() {
   const switchPerspective = useCallback((memberId: number) => {
     hasCentered.current = null; // allow re-centering
     setPerspectiveMemberId(memberId);
+    setSelectedMemberId(null);
   }, []);
 
   const returnToMyView = useCallback(() => {
     if (!myMember) return;
     hasCentered.current = null;
     setPerspectiveMemberId(myMember.id);
+    setSelectedMemberId(null);
   }, [myMember]);
 
   // ── Loading ────────────────────────────────────────────────────────────────
@@ -777,7 +943,8 @@ export default function Tree() {
                   key={node.member.id}
                   node={node}
                   isSelf={node.member.id === myMember?.id}
-                  onClick={() => switchPerspective(node.member.id)}
+                  isSelected={node.member.id === selectedMemberId}
+                  onClick={() => setSelectedMemberId(node.member.id)}
                 />
               ))}
             </svg>
@@ -793,15 +960,29 @@ export default function Tree() {
         {/* Zoom controls */}
         <ZoomControls onZoomIn={zoomIn} onZoomOut={zoomOut} onCenter={recenter} scale={scale} />
 
-        {/* Hint pill */}
-        {perspectiveNode && (
-          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none">
+        {/* Hint pill — shown only when no card is visible */}
+        {perspectiveNode && !isFocused && (
+          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none z-10">
             <div className="bg-white/70 backdrop-blur-sm border border-border/30 rounded-full px-3 py-1.5 shadow-sm">
               <p className="text-[10px] text-muted-foreground/60 whitespace-nowrap">
-                Tap a person to view tree from their perspective
+                Tap a person, then zoom in to see their profile
               </p>
             </div>
           </div>
+        )}
+
+        {/* Member profile card — slides up when a node is focused */}
+        {selectedMember && activePerspectiveId && (
+          <MemberProfileCard
+            member={selectedMember}
+            perspectiveId={activePerspectiveId}
+            nodeMap={nodeMap}
+            rels={relationships}
+            show={isFocused}
+            onDismiss={() => setSelectedMemberId(null)}
+            onSwitchPerspective={switchPerspective}
+            onViewProfile={(id) => setLocation(`/people/${id}`)}
+          />
         )}
       </div>
     </div>

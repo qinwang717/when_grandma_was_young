@@ -1,0 +1,59 @@
+Implement a mobile-first family tree interaction.
+
+When a member node becomes sufficiently zoomed-in and focused:
+- Smoothly display a brief profile card near or below the focused node.
+- The node should feel “entered” or “focused” once it occupies enough visual attention on screen.
+- Do NOT open the detailed page automatically.
+
+The profile card should only appear when:
+- a member node is selected/focused
+- the zoom level is above a defined threshold
+- the node is near the center of the canvas
+
+Suggested logic:
+`isFocused = selectedMember && zoomLevel >= FOCUS_ZOOM_LEVEL && nodeIsNearCanvasCenter`
+
+When the user zooms out or pans away:
+- Hide the profile card automatically.
+- If the zoom level drops below the threshold, dismiss the profile.
+- If the node moves away from the center focus area, dismiss the profile.
+
+Interaction rules:
+- Zooming into a node enough = show profile card.
+- Zooming into another node = replace current profile card.
+- Pinch zoom out = hide profile.
+- Drag/pan away from focused node = hide profile.
+- Detail page opens ONLY when tapping the button:
+  `See more about [member name]`
+
+Profile card content:
+- portrait/avatar
+- member name
+- birth/death year
+- relationship role
+- 1–2 line bio preview
+- location or migration info if available
+
+Buttons:
+- `Change to [member name]'s perspective`
+- `See more about [member name]`
+
+Visual style:
+- match the existing warm nostalgic family archive mockup
+- cream paper-like background
+- sepia/dark brown text
+- thin warm borders
+- rounded corners
+- soft shadow
+- subtle fade/slide animation
+- mobile-friendly touch sizing
+- no hover behaviour
+
+Technical requirements:
+- Add selected/focused member state.
+- Add zoom/focus state detection.
+- Render the profile card only when `isFocused === true`.
+- Keep the card inside the visible mobile viewport.
+- Create reusable component `MemberProfileCard`.
+- Use existing project styling, data model, and navigation patterns.
+- If perspective switching or detail navigation is not implemented yet, create placeholder handlers with TODO comments.
