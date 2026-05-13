@@ -7,7 +7,7 @@ import {
 } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, Settings, Plus, Minus, Crosshair } from "lucide-react";
+import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Member = {
@@ -49,14 +49,14 @@ const ME_COL = 4;
 const PADDING = 60;
 
 // ── Layout engine ─────────────────────────────────────────────────────────────
-function buildLayout(meId: number, members: Member[], rels: Rel[]) {
+function buildLayout(perspectiveId: number, selfId: number, members: Member[], rels: Rel[]) {
   const byId = new Map(members.map((m) => [m.id, m]));
 
-  // BFS from ME → assign generations
+  // BFS from perspective → assign generations
   const genMap = new Map<number, number>();
-  genMap.set(meId, 0);
-  const bq: { id: number; gen: number }[] = [{ id: meId, gen: 0 }];
-  const vis = new Set([meId]);
+  genMap.set(perspectiveId, 0);
+  const bq: { id: number; gen: number }[] = [{ id: perspectiveId, gen: 0 }];
+  const vis = new Set([perspectiveId]);
   while (bq.length) {
     const { id, gen } = bq.shift()!;
     for (const r of rels) {
@@ -95,24 +95,24 @@ function buildLayout(meId: number, members: Member[], rels: Rel[]) {
 
   // Column assignment
   const colMap = new Map<number, number>();
-  colMap.set(meId, ME_COL);
+  colMap.set(perspectiveId, ME_COL);
 
-  // ME's children
-  const meChildren = coupleChildren(meId).filter((id) => genMap.has(id))
+  // Perspective member's children
+  const perspChildren = coupleChildren(perspectiveId).filter((id) => genMap.has(id))
     .sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)));
-  meChildren.forEach((cid, i) => {
-    colMap.set(cid, ME_COL + (i - (meChildren.length - 1) / 2) * 2);
+  perspChildren.forEach((cid, i) => {
+    colMap.set(cid, ME_COL + (i - (perspChildren.length - 1) / 2) * 2);
   });
 
-  // ME's parents (father = earlier birth year → left)
-  const meParents = parentsOf(meId).filter((id) => genMap.has(id))
+  // Parents (father = earlier birth year → left)
+  const perspParents = parentsOf(perspectiveId).filter((id) => genMap.has(id))
     .sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)));
-  const fatherId = meParents[0];
-  const motherId = meParents[1];
+  const fatherId = perspParents[0];
+  const motherId = perspParents[1];
   if (fatherId) colMap.set(fatherId, ME_COL - 1);
   if (motherId) colMap.set(motherId, ME_COL + 1);
 
-  // Paternal uncles — youngest closest to father (so oldest is furthest left)
+  // Paternal uncles — youngest closest to father
   if (fatherId) {
     const uncles = [...new Set(
       parentsOf(fatherId).filter((id) => genMap.has(id))
@@ -127,7 +127,7 @@ function buildLayout(meId: number, members: Member[], rels: Rel[]) {
     });
   }
 
-  // Maternal uncles — oldest closest to mother (so youngest is furthest right)
+  // Maternal uncles — oldest closest to mother
   if (motherId) {
     const uncles = [...new Set(
       parentsOf(motherId).filter((id) => genMap.has(id))
@@ -168,7 +168,7 @@ function buildLayout(meId: number, members: Member[], rels: Rel[]) {
     }
   }
 
-  // Normalize raw columns → integer indices with spacing
+  // Normalize columns
   const allRawCols = [...colMap.values()].sort((a, b) => a - b);
   const uniqueSorted = [...new Set(allRawCols)];
   const colIndex = new Map(uniqueSorted.map((c, i) => [c, i]));
@@ -177,11 +177,9 @@ function buildLayout(meId: number, members: Member[], rels: Rel[]) {
   const totalCols = uniqueSorted.length;
   const genToY = (gen: number) => (maxGen - gen) * ROW_H + NODE_R + PADDING;
 
-  // Tree bounding box (in canvas coords)
   const treeW = totalCols * COL_W + PADDING * 2;
   const treeH = (maxGen - minGen + 1) * ROW_H + NODE_R * 2 + PADDING * 2;
 
-  // Build nodes
   const nodes: LayoutNode[] = [];
   for (const [id, gen] of genMap.entries()) {
     const member = byId.get(id);
@@ -191,16 +189,19 @@ function buildLayout(meId: number, members: Member[], rels: Rel[]) {
       member, col, gen,
       x: PADDING + col * COL_W + COL_W / 2,
       y: genToY(gen),
-      isMe: id === meId,
+      // isMe: true when this node is the perspective center
+      isMe: id === perspectiveId,
     });
   }
 
-  // Build edges
   const edges: LayoutEdge[] = rels
     .filter((r) => genMap.has(r.fromMemberId) && genMap.has(r.toMemberId))
     .map((r) => ({ fromId: r.fromMemberId, toId: r.toMemberId, type: r.type as "parent" | "spouse" }));
 
-  return { nodes, edges, treeW, treeH, maxGen, minGen };
+  // Is the actual logged-in user visible somewhere?
+  const selfNode = nodes.find((n) => n.member.id === selfId);
+
+  return { nodes, edges, treeW, treeH, maxGen, minGen, selfNode };
 }
 
 // ── SVG Connection lines ───────────────────────────────────────────────────────
@@ -264,8 +265,10 @@ function SpouseLines({ edges, nodeMap }: { edges: LayoutEdge[]; nodeMap: Map<num
   );
 }
 
-// ── Member node (rendered as SVG foreignObject) ───────────────────────────────
-function MemberNode({ node, onClick }: { node: LayoutNode; onClick: () => void }) {
+// ── Member node ────────────────────────────────────────────────────────────────
+function MemberNode({
+  node, isSelf, onClick,
+}: { node: LayoutNode; isSelf: boolean; onClick: () => void }) {
   const { member, isMe } = node;
   const dead = !!member.deathDate;
   const size = isMe ? NODE_R * 2 + 10 : NODE_R * 2;
@@ -273,23 +276,30 @@ function MemberNode({ node, onClick }: { node: LayoutNode; onClick: () => void }
   const fh = size + 52;
   return (
     <foreignObject x={node.x - fw / 2} y={node.y - NODE_R - 4} width={fw} height={fh}>
-      <div onClick={onClick}
+      <div
+        onClick={onClick}
         className="flex flex-col items-center cursor-pointer group select-none"
-        style={{ width: fw }}>
+        style={{ width: fw }}
+      >
         <div className="relative">
-          <Avatar style={{ width: size, height: size }}
+          <Avatar
+            style={{ width: size, height: size }}
             className={`shadow-md transition-transform duration-150 group-hover:scale-110 ${
               isMe
                 ? "ring-4 ring-primary ring-offset-3 ring-offset-[#F5EFE6]"
                 : dead
                   ? "ring-2 ring-muted-foreground/20 ring-offset-1 opacity-70"
                   : "ring-2 ring-border/50 ring-offset-1 ring-offset-[#F5EFE6]"
-            }`}>
+            }`}
+          >
             <AvatarImage src={member.profilePhotoUrl ?? undefined} />
-            <AvatarFallback className={`font-serif ${
-              isMe ? "bg-primary/15 text-primary text-lg" :
-              dead ? "bg-muted text-muted-foreground text-xs" :
-              "bg-secondary/25 text-foreground/80 text-sm"}`}>
+            <AvatarFallback
+              className={`font-serif ${
+                isMe ? "bg-primary/15 text-primary text-lg" :
+                dead ? "bg-muted text-muted-foreground text-xs" :
+                "bg-secondary/25 text-foreground/80 text-sm"
+              }`}
+            >
               {initials(member)}
             </AvatarFallback>
           </Avatar>
@@ -298,15 +308,26 @@ function MemberNode({ node, onClick }: { node: LayoutNode; onClick: () => void }
               <span className="text-[7px] text-muted-foreground leading-none">†</span>
             </span>
           )}
+          {/* Center badge: "ME" when is the perspective center, "You" when it's the actual logged-in user (but not center) */}
           {isMe && (
             <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm">
-              ME
+              Viewing
+            </span>
+          )}
+          {!isMe && isSelf && (
+            <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-amber-700 text-white text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm">
+              You
             </span>
           )}
         </div>
         <div className="text-center mt-3.5 px-1">
-          <div className={`text-[11px] font-medium leading-tight group-hover:text-primary transition-colors ${
-            isMe ? "text-primary font-semibold" : "text-foreground/90"}`}>
+          <div
+            className={`text-[11px] font-medium leading-tight transition-colors ${
+              isMe
+                ? "text-primary font-semibold group-hover:text-primary/80"
+                : "text-foreground/90 group-hover:text-primary"
+            }`}
+          >
             {fullName(member)}
           </div>
           {formatYears(member) && (
@@ -321,7 +342,7 @@ function MemberNode({ node, onClick }: { node: LayoutNode; onClick: () => void }
 // ── Generation labels ─────────────────────────────────────────────────────────
 const GEN_LABELS: Record<number, string> = {
   3: "Great-grandparents", 2: "Grandparents", 1: "Parents",
-  0: "Your generation", "-1": "Children", "-2": "Grandchildren",
+  0: "Their generation", "-1": "Children", "-2": "Grandchildren",
 };
 function GenLabels({ nodes, maxGen }: { nodes: LayoutNode[]; maxGen: number }) {
   const gens = [...new Set(nodes.map((n) => n.gen))].sort((a, b) => b - a);
@@ -345,17 +366,16 @@ function GenLabels({ nodes, maxGen }: { nodes: LayoutNode[]; maxGen: number }) {
 type EdgeSide = "top" | "bottom" | "left" | "right";
 function EdgeIndicator({ side, visible }: { side: EdgeSide; visible: boolean }) {
   if (!visible) return null;
-  const baseClass = "absolute pointer-events-none flex items-center justify-center z-20 transition-opacity duration-300";
   const sideClass: Record<EdgeSide, string> = {
     top: "top-14 left-1/2 -translate-x-1/2",
     bottom: "bottom-20 left-1/2 -translate-x-1/2",
     left: "left-3 top-1/2 -translate-y-1/2",
-    right: "right-3 top-1/2 -translate-y-1/2",
+    right: "right-16 top-1/2 -translate-y-1/2",
   };
   const isVertical = side === "left" || side === "right";
   return (
-    <div className={`${baseClass} ${sideClass[side]}`}>
-      <div className={`bg-white/80 backdrop-blur-sm border border-border/40 shadow-sm rounded-full px-3 py-1.5 ${isVertical ? "writing-mode-vertical" : ""}`}>
+    <div className={`absolute pointer-events-none flex items-center justify-center z-20 transition-opacity duration-300 ${sideClass[side]}`}>
+      <div className="bg-white/80 backdrop-blur-sm border border-border/40 shadow-sm rounded-full px-3 py-1.5">
         <p className={`text-[10px] text-muted-foreground font-medium whitespace-nowrap ${isVertical ? "[writing-mode:vertical-lr] rotate-180" : ""}`}>
           No more records
         </p>
@@ -396,16 +416,16 @@ export default function Tree() {
   const [, setLocation] = useLocation();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Pan/zoom state
+  // Pan/zoom
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [scale, setScale] = useState(1);
   const isPanning = useRef(false);
   const lastMouse = useRef({ x: 0, y: 0 });
   const lastPinchDist = useRef<number | null>(null);
-  const centered = useRef(false);
+  const hasCentered = useRef<number | null>(null); // tracks which perspectiveId has been centered
 
   // Edge visibility
-  const [edges, setEdges] = useState({ top: false, bottom: false, left: false, right: false });
+  const [edgesVisible, setEdgesVisible] = useState({ top: false, bottom: false, left: false, right: false });
 
   const { data: me } = useGetMe();
   const { data: families, isLoading: loadingFamilies } = useListFamilies();
@@ -420,71 +440,80 @@ export default function Tree() {
     { query: { enabled: !!activeFamilyId, queryKey: ["relationships", activeFamilyId] } },
   );
 
-  const meMember = useMemo(
+  const myMember = useMemo(
     () => members.find((m) => m.linkedUserId === me?.id),
     [members, me],
   );
 
+  // Who is the current center of perspective (defaults to logged-in user's member)
+  const [perspectiveMemberId, setPerspectiveMemberId] = useState<number | null>(null);
+
+  // Once myMember loads, set initial perspective
+  useEffect(() => {
+    if (myMember && perspectiveMemberId === null) {
+      setPerspectiveMemberId(myMember.id);
+    }
+  }, [myMember, perspectiveMemberId]);
+
+  const activePerspectiveId = perspectiveMemberId ?? myMember?.id;
+
   const layout = useMemo(() => {
-    if (!meMember || !members.length) return null;
-    return buildLayout(meMember.id, members, relationships);
-  }, [meMember, members, relationships]);
+    if (!activePerspectiveId || !members.length) return null;
+    return buildLayout(activePerspectiveId, myMember?.id ?? -1, members, relationships);
+  }, [activePerspectiveId, myMember, members, relationships]);
 
   const nodeMap = useMemo(
     () => new Map(layout?.nodes.map((n) => [n.member.id, n]) ?? []),
     [layout],
   );
 
-  const meNode = layout?.nodes.find((n) => n.isMe);
+  const perspectiveNode = layout?.nodes.find((n) => n.isMe);
+  const isViewingOther = activePerspectiveId !== myMember?.id;
+  const perspectiveMember = members.find((m) => m.id === activePerspectiveId);
 
-  // ── Center ME on initial load ─────────────────────────────────────────────
-  const centerOnMe = useCallback(() => {
-    if (!meNode || !containerRef.current) return;
+  // ── Center on perspective node whenever it changes ─────────────────────────
+  const doCenterOn = useCallback((node: LayoutNode, currentScale: number) => {
+    if (!containerRef.current) return;
     const { clientWidth: W, clientHeight: H } = containerRef.current;
     setPan({
-      x: W / 2 - meNode.x * scale,
-      y: H / 2 - meNode.y * scale,
+      x: W / 2 - node.x * currentScale,
+      y: H / 2 - node.y * currentScale,
     });
-  }, [meNode, scale]);
+  }, []);
 
   useEffect(() => {
-    if (meNode && containerRef.current && !centered.current) {
-      centered.current = true;
-      const { clientWidth: W, clientHeight: H } = containerRef.current;
-      const s = 1;
-      setScale(s);
-      setPan({ x: W / 2 - meNode.x * s, y: H / 2 - meNode.y * s });
-    }
-  }, [meNode]);
+    if (!perspectiveNode || !containerRef.current) return;
+    if (hasCentered.current === activePerspectiveId) return; // already centered for this person
+    hasCentered.current = activePerspectiveId!;
+    setScale(1);
+    doCenterOn(perspectiveNode, 1);
+  }, [perspectiveNode, activePerspectiveId, doCenterOn]);
 
-  // ── Check edges ────────────────────────────────────────────────────────────
+  const recenter = useCallback(() => {
+    if (!perspectiveNode) return;
+    doCenterOn(perspectiveNode, scale);
+  }, [perspectiveNode, scale, doCenterOn]);
+
+  // ── Edge check ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!layout || !containerRef.current) return;
     const { clientWidth: W, clientHeight: H } = containerRef.current;
     const THRESHOLD = 60;
-    // Tree bounds in screen coords
-    const treeLeft = pan.x;
-    const treeTop = pan.y;
-    const treeRight = pan.x + layout.treeW * scale;
-    const treeBottom = pan.y + layout.treeH * scale;
-
-    setEdges({
-      top: treeTop > THRESHOLD,
-      bottom: treeBottom < H - THRESHOLD,
-      left: treeLeft > THRESHOLD,
-      right: treeRight < W - THRESHOLD,
+    setEdgesVisible({
+      top: pan.y > THRESHOLD,
+      bottom: pan.y + layout.treeH * scale < H - THRESHOLD,
+      left: pan.x > THRESHOLD,
+      right: pan.x + layout.treeW * scale < W - THRESHOLD,
     });
   }, [pan, scale, layout]);
 
   // ── Mouse events ───────────────────────────────────────────────────────────
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    // Ignore clicks on foreignObject children (member cards)
     if ((e.target as HTMLElement).closest?.("foreignObject")) return;
     isPanning.current = true;
     lastMouse.current = { x: e.clientX, y: e.clientY };
     e.preventDefault();
   }, []);
-
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (!isPanning.current) return;
     const dx = e.clientX - lastMouse.current.x;
@@ -492,7 +521,6 @@ export default function Tree() {
     lastMouse.current = { x: e.clientX, y: e.clientY };
     setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
   }, []);
-
   const handleMouseUp = useCallback(() => { isPanning.current = false; }, []);
 
   // ── Wheel zoom ─────────────────────────────────────────────────────────────
@@ -524,7 +552,6 @@ export default function Tree() {
       lastPinchDist.current = Math.hypot(dx, dy);
     }
   }, []);
-
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     e.preventDefault();
     if (e.touches.length === 1 && isPanning.current) {
@@ -538,11 +565,9 @@ export default function Tree() {
       const dist = Math.hypot(dx, dy);
       const delta = dist / lastPinchDist.current;
       lastPinchDist.current = dist;
-      const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-      const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
       const rect = containerRef.current!.getBoundingClientRect();
-      const cmx = mx - rect.left;
-      const cmy = my - rect.top;
+      const cmx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+      const cmy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
       setScale((prev) => {
         const next = Math.max(0.25, Math.min(2.5, prev * delta));
         setPan((p) => ({
@@ -553,7 +578,6 @@ export default function Tree() {
       });
     }
   }, []);
-
   const handleTouchEnd = useCallback(() => {
     isPanning.current = false;
     lastPinchDist.current = null;
@@ -577,6 +601,18 @@ export default function Tree() {
       return next;
     });
   };
+
+  // ── Perspective switch ─────────────────────────────────────────────────────
+  const switchPerspective = useCallback((memberId: number) => {
+    hasCentered.current = null; // allow re-centering
+    setPerspectiveMemberId(memberId);
+  }, []);
+
+  const returnToMyView = useCallback(() => {
+    if (!myMember) return;
+    hasCentered.current = null;
+    setPerspectiveMemberId(myMember.id);
+  }, [myMember]);
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loadingFamilies || loadingMembers || loadingRels) {
@@ -605,7 +641,6 @@ export default function Tree() {
     );
   }
 
-  // ── Canvas render ──────────────────────────────────────────────────────────
   return (
     <div className="relative w-full h-full flex flex-col bg-[#F5EFE6]">
       {/* Header */}
@@ -627,6 +662,23 @@ export default function Tree() {
           </button>
         </div>
       </div>
+
+      {/* Perspective banner — shown when viewing someone else's tree */}
+      {isViewingOther && perspectiveMember && (
+        <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 border-b border-amber-200/60 flex-shrink-0 z-10">
+          <button
+            onClick={returnToMyView}
+            className="flex items-center gap-1 text-amber-700 hover:text-amber-900 transition-colors text-xs font-medium"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            My view
+          </button>
+          <span className="text-amber-300">|</span>
+          <p className="text-xs text-amber-700">
+            Viewing from <span className="font-semibold">{fullName(perspectiveMember)}'s</span> perspective
+          </p>
+        </div>
+      )}
 
       {/* Pan/zoom canvas */}
       <div
@@ -652,7 +704,7 @@ export default function Tree() {
           <rect width="100%" height="100%" fill="url(#bg-dots)" />
         </svg>
 
-        {/* Tree canvas — transformed */}
+        {/* Tree canvas */}
         {layout && (
           <div
             style={{
@@ -674,33 +726,29 @@ export default function Tree() {
                 <MemberNode
                   key={node.member.id}
                   node={node}
-                  onClick={() => setLocation(`/people/${node.member.id}`)}
+                  isSelf={node.member.id === myMember?.id}
+                  onClick={() => switchPerspective(node.member.id)}
                 />
               ))}
             </svg>
           </div>
         )}
 
-        {/* "No more records" edge indicators */}
-        <EdgeIndicator side="top" visible={edges.top} />
-        <EdgeIndicator side="bottom" visible={edges.bottom} />
-        <EdgeIndicator side="left" visible={edges.left} />
-        <EdgeIndicator side="right" visible={edges.right} />
+        {/* Edge indicators */}
+        <EdgeIndicator side="top" visible={edgesVisible.top} />
+        <EdgeIndicator side="bottom" visible={edgesVisible.bottom} />
+        <EdgeIndicator side="left" visible={edgesVisible.left} />
+        <EdgeIndicator side="right" visible={edgesVisible.right} />
 
         {/* Zoom controls */}
-        <ZoomControls
-          onZoomIn={zoomIn}
-          onZoomOut={zoomOut}
-          onCenter={centerOnMe}
-          scale={scale}
-        />
+        <ZoomControls onZoomIn={zoomIn} onZoomOut={zoomOut} onCenter={recenter} scale={scale} />
 
-        {/* Hint pill (fades after first interaction) */}
-        {meNode && (
+        {/* Hint pill */}
+        {perspectiveNode && (
           <div className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none">
             <div className="bg-white/70 backdrop-blur-sm border border-border/30 rounded-full px-3 py-1.5 shadow-sm">
               <p className="text-[10px] text-muted-foreground/60 whitespace-nowrap">
-                Drag to pan · Pinch or scroll to zoom
+                Tap a person to view tree from their perspective
               </p>
             </div>
           </div>
