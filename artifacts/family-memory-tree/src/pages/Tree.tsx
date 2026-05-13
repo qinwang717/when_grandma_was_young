@@ -1149,7 +1149,7 @@ export default function Tree() {
             perspectiveId={activePerspectiveId}
             nodeMap={nodeMap}
             rels={relationships}
-            show={!!focusedNode}
+            show={!!focusedNode && !focusedNode.isMe}
             onDismiss={() => { if (focusedNode) setDismissedMemberId(focusedNode.member.id); }}
             onSwitchPerspective={switchPerspective}
             onViewProfile={(id) => setLocation(`/people/${id}`)}
