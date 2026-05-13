@@ -18,7 +18,7 @@ async function jitProvisionUser(clerkId: string) {
 
   if (existing.length > 0) return existing[0];
 
-  const clerkUser = await clerkClient().users.getUser(clerkId);
+  const clerkUser = await clerkClient.users.getUser(clerkId);
   const email =
     clerkUser.emailAddresses?.[0]?.emailAddress ?? `${clerkId}@unknown.local`;
   const name =
