@@ -357,7 +357,7 @@ function MemberProfileCard({
   onDismiss,
   show,
 }: {
-  member: Member;
+  member: Member | null;
   perspectiveId: number;
   nodeMap: Map<number, LayoutNode>;
   rels: Rel[];
@@ -366,6 +366,7 @@ function MemberProfileCard({
   onDismiss: () => void;
   show: boolean;
 }) {
+  if (!member) return null;
   const isPerspectiveCenter = member.id === perspectiveId;
   const relationLabel = getRelationLabel(member.id, perspectiveId, nodeMap, rels);
   const years = formatYears(member);
@@ -643,7 +644,7 @@ export default function Tree() {
   // Who is the current center of perspective (defaults to logged-in user's member)
   const [perspectiveMemberId, setPerspectiveMemberId] = useState<number | null>(null);
 
-  // Selected member (tapping a node selects it; card shows when focused)
+  // Tapped member for ring highlight
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
 
   // Once myMember loads, set initial perspective
@@ -669,21 +670,24 @@ export default function Tree() {
   const isViewingOther = activePerspectiveId !== myMember?.id;
   const perspectiveMember = members.find((m) => m.id === activePerspectiveId);
 
-  // Selected node + focus detection
-  const selectedNode = selectedMemberId ? nodeMap.get(selectedMemberId) : null;
-  const selectedMember = selectedMemberId ? (members as Member[]).find((m) => m.id === selectedMemberId) : null;
-  const isFocused = useMemo(() => {
-    if (!selectedMemberId || !selectedNode || scale < FOCUS_ZOOM_LEVEL) return false;
+  // Auto-detect which node is closest to the viewport center when zoomed in.
+  // The card shows for this node — no tap required.
+  const FOCUS_CENTER_PX = 110; // max screen-pixel distance from center to trigger card
+  const focusedNode = useMemo(() => {
+    if (scale < FOCUS_ZOOM_LEVEL || !layout) return null;
     const W = containerRef.current?.clientWidth ?? 0;
     const H = containerRef.current?.clientHeight ?? 0;
-    if (!W || !H) return false;
-    const screenX = pan.x + selectedNode.x * scale;
-    const screenY = pan.y + selectedNode.y * scale;
-    return (
-      Math.abs(screenX - W / 2) < W * 0.4 &&
-      Math.abs(screenY - H / 2) < H * 0.45
-    );
-  }, [selectedMemberId, selectedNode, scale, pan]);
+    if (!W || !H) return null;
+    let best: LayoutNode | null = null;
+    let bestDist = FOCUS_CENTER_PX;
+    for (const node of layout.nodes) {
+      const screenX = pan.x + node.x * scale;
+      const screenY = pan.y + node.y * scale;
+      const dist = Math.hypot(screenX - W / 2, screenY - H / 2);
+      if (dist < bestDist) { bestDist = dist; best = node; }
+    }
+    return best;
+  }, [layout, scale, pan]);
 
   // ── Center on perspective node whenever it changes ─────────────────────────
   const doCenterOn = useCallback((node: LayoutNode, currentScale: number) => {
@@ -943,7 +947,7 @@ export default function Tree() {
                   key={node.member.id}
                   node={node}
                   isSelf={node.member.id === myMember?.id}
-                  isSelected={node.member.id === selectedMemberId}
+                  isSelected={node.member.id === (focusedNode?.member.id ?? selectedMemberId)}
                   onClick={() => setSelectedMemberId(node.member.id)}
                 />
               ))}
@@ -960,26 +964,26 @@ export default function Tree() {
         {/* Zoom controls */}
         <ZoomControls onZoomIn={zoomIn} onZoomOut={zoomOut} onCenter={recenter} scale={scale} />
 
-        {/* Hint pill — shown only when no card is visible */}
-        {perspectiveNode && !isFocused && (
+        {/* Hint pill — shown only when card is not visible */}
+        {perspectiveNode && !focusedNode && (
           <div className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none z-10">
             <div className="bg-white/70 backdrop-blur-sm border border-border/30 rounded-full px-3 py-1.5 shadow-sm">
               <p className="text-[10px] text-muted-foreground/60 whitespace-nowrap">
-                Tap a person, then zoom in to see their profile
+                Zoom in on a person to see their profile
               </p>
             </div>
           </div>
         )}
 
-        {/* Member profile card — slides up when a node is focused */}
-        {selectedMember && activePerspectiveId && (
+        {/* Member profile card — slides up when a node is near viewport center at high zoom */}
+        {activePerspectiveId && (
           <MemberProfileCard
-            member={selectedMember}
+            member={focusedNode?.member ?? (selectedMemberId ? (members as Member[]).find((m) => m.id === selectedMemberId) ?? null : null)}
             perspectiveId={activePerspectiveId}
             nodeMap={nodeMap}
             rels={relationships}
-            show={isFocused}
-            onDismiss={() => setSelectedMemberId(null)}
+            show={!!focusedNode}
+            onDismiss={() => { setSelectedMemberId(null); }}
             onSwitchPerspective={switchPerspective}
             onViewProfile={(id) => setLocation(`/people/${id}`)}
           />
