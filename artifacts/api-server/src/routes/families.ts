@@ -250,7 +250,7 @@ router.get("/:familyId/activity", requireAuth, async (req: Request, res: Respons
   );
 });
 
-router.get("/:familyId/roles", requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get("/:familyId/members-role", requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = (req as AuthedRequest).userId;
   const familyId = parseInt(req.params.familyId as string);
 
@@ -284,7 +284,7 @@ router.get("/:familyId/roles", requireAuth, async (req: Request, res: Response):
   );
 });
 
-router.patch("/:familyId/roles/:userId", requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.patch("/:familyId/members-role/:userId", requireAuth, async (req: Request, res: Response): Promise<void> => {
   const actingUserId = (req as AuthedRequest).userId;
   const familyId = parseInt(req.params.familyId as string);
   const targetUserId = parseInt(req.params.userId as string);

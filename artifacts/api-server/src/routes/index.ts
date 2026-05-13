@@ -15,7 +15,7 @@ router.use(healthRouter);
 router.use(storageRouter);
 router.use("/auth", authRouter);
 router.use("/families", familiesRouter);
-router.use("/families/:familyId/members", familyMembersRouter);
+router.use("/families/:familyId/family-members", familyMembersRouter);
 router.use("/families/:familyId/relationships", relationshipsRouter);
 router.use("/families/:familyId/memories", memoriesRouter);
 router.use("/families/:familyId/invites", invitesRouter);
