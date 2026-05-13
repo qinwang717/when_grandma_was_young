@@ -1,0 +1,89 @@
+{
+  "users": [
+    {
+      "id": "user_001",
+      "name": "Li Hua",
+      "email": "lihua@example.com",
+      "role": "owner"
+    },
+    {
+      "id": "user_002",
+      "name": "Li Na",
+      "email": "mom@example.com",
+      "role": "admin"
+    }
+  ],
+  "family": {
+    "id": "family_001",
+    "name": "Li Family Archive",
+    "created_by": "user_001"
+  },
+  "family_members": [
+    {
+      "id": "person_001",
+      "name": "Li Hua",
+      "nickname": "Hua",
+      "birth_year": 1998,
+      "is_alive": true,
+      "hometown": "Xi'an, China",
+      "occupation": "Designer",
+      "relationship_to_current_user": "self",
+      "profile_photo": "/mock/photos/lihua.jpg",
+      "bio": "Loves photography, tea, and preserving family stories."
+    },
+    {
+      "id": "person_002",
+      "name": "Li Qiang",
+      "birth_year": 1975,
+      "is_alive": true,
+      "hometown": "Xi'an, China",
+      "occupation": "Engineer",
+      "relationship_to_current_user": "father",
+      "profile_photo": "/mock/photos/dad.jpg",
+      "bio": "Quiet but dependable. Loves fixing old radios."
+    }
+  ],
+  "relationships": [
+    {
+      "id": "rel_001",
+      "person_a": "person_002",
+      "person_b": "person_001",
+      "relationship": "parent"
+    }
+  ],
+  "memories": [
+    {
+      "id": "memory_001",
+      "person_id": "person_001",
+      "author_id": "user_001",
+      "title": "Spring Festival at Grandma's Home",
+      "memory_type": "story",
+      "content": "Every Spring Festival, the whole family would gather together.",
+      "media": [
+        "/mock/memories/dumplings.jpg"
+      ],
+      "date": "2012-02-10",
+      "location": "Shanghai",
+      "source": "first_hand",
+      "confidence_level": "certain",
+      "visibility": "family_visible",
+      "tags": [
+        "festival",
+        "family",
+        "food"
+      ]
+    }
+  ],
+  "tree_preferences": {
+    "root_person_id": "person_001",
+    "tree_style": "organic_tree",
+    "node_style": "leaf",
+    "theme": {
+      "background": "#F7F3EE",
+      "primary": "#E88942",
+      "secondary": "#DCC9A3",
+      "text": "#2D2A26",
+      "accent": "#A8B58A"
+    }
+  }
+}
