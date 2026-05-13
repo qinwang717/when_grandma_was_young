@@ -1,0 +1,157 @@
+Build a mobile-first web app called “Family Memory Tree”.
+
+The app is a secure collaborative family memory platform. Users can create an interactive family tree, add family members, store memories/photos/stories about each person, and share the tree with authorized relatives. Each authorized user should see the same family network from their own perspective, with themselves as the center/root of the tree.
+
+Core product idea:
+This is not just a genealogy app. It is a private family memory archive. The app preserves stories, photos, facts, second-hand memories, and emotional memories about family members.
+
+Build an MVP with the following features:
+
+1. User Authentication
+- Users can sign up, log in, and log out.
+- Use secure authentication.
+- Each user has their own account.
+
+2. Family Tree
+- Users can create a family tree.
+- The tree should be interactive and visual.
+- Each family member appears as a node/leaf.
+- Users can click a family member to open their profile.
+- The tree should support parent, child, sibling, spouse, and other relationships.
+- The tree should be mobile-friendly.
+- When a shared user opens the app, the tree should be centered around that user instead of the original creator.
+
+3. Family Member Profile
+Each family member profile should include:
+- Name
+- Nickname
+- Birthday
+- Death date
+- Hometown
+- Current location
+- Occupation
+- Relationship to current user
+- Profile photo
+- Short bio/notes
+
+4. Memory System
+Users can add memories to each family member.
+
+A memory can include:
+- Title
+- Memory type: fact, story, quote, photo, audio note, second-hand story
+- Text content
+- Photos
+- Date or approximate time period
+- Location
+- Source: first-hand / heard from someone / unsure
+- Confidence level: certain / approximate / unsure
+- Related family members
+- Tags
+
+5. Privacy Controls
+Every memory should have visibility settings:
+- Private: only visible to the creator
+- Shared with selected users
+- Family visible: visible to all authorized family members
+
+Important:
+If I add a private memory about me and my grandmother, other users should not be able to see it unless I explicitly share it.
+
+6. Sharing & Collaboration
+- A user can invite authorized family members to join the family tree.
+- Invited users can have their own account.
+- Invited users can add family members and memories.
+- Support roles:
+  - Owner: full control
+  - Admin: can edit family structure
+  - Contributor: can add memories
+  - Viewer: read-only
+
+7. Media Upload
+- Users can upload photos to memories and family member profiles.
+- Store images securely.
+- Show photo previews in memory cards.
+
+8. Mobile App Priority
+- Build the MVP as a responsive mobile-first app.
+- It should feel like an app on mobile, even if it is built as a web app.
+- Use clean, warm, emotional design.
+- Avoid a corporate dashboard look.
+- The feel should be closer to a private family archive, scrapbook, or memory garden.
+
+9. Search
+Users can search by:
+- family member name
+- hometown
+- memory keyword
+- tags
+- relationship
+- location
+
+10. Security Requirements
+Because the app stores private family memories:
+- Use proper authentication
+- Protect private memories from unauthorized access
+- Enforce permissions on the backend, not only the frontend
+- Use secure database rules
+- Do not expose private media URLs publicly
+- Add basic audit fields: created_by, created_at, updated_at
+
+11. Nice-to-Have Feature
+Add a placeholder or early version for:
+- Automatically detecting photos from a user’s phone album and suggesting memory creation
+For MVP, this can be a screen called “Photo Suggestions” where users can upload multiple photos and the app suggests creating a memory draft.
+
+12. Future Feature Placeholder
+Do not build this fully in MVP, but design the structure so it can later support:
+- AI-generated family biographies
+- printable family books
+- PDF export
+- physical print ordering
+
+Suggested tech stack:
+- React or Next.js
+- TypeScript
+- Tailwind CSS
+- Supabase or Firebase for auth, database, and storage
+- A graph/tree visualization library if useful
+- Mobile-first responsive layout
+
+Database should include at minimum:
+- users
+- families
+- family_members
+- relationships
+- memories
+- memory_media
+- family_invites
+- family_user_roles
+- memory_visibility
+
+Important product philosophy:
+The app should allow uncertainty. Family stories are not always perfect facts. Users should be able to mark dates as approximate, stories as second-hand, and facts as uncertain.
+
+Main user flow:
+1. User signs up
+2. User creates a family tree
+3. User adds themselves as the first/main person
+4. User adds parents, grandparents, siblings, spouse, children, etc.
+5. User clicks a family member
+6. User adds a memory, photo, or story
+7. User chooses privacy level
+8. User invites relatives
+9. Relatives join and see the same family network from their own perspective
+10. Relatives add more memories and family members
+
+Please build a polished MVP with:
+- homepage
+- login/signup
+- family tree view
+- family member profile page
+- add/edit family member form
+- add/edit memory form
+- memory feed
+- sharing/invite page
+- privacy controls
+- mobile-friendly navigation
