@@ -1,0 +1,707 @@
+{
+  "users": [
+    {
+      "id": "user_001",
+      "person_id": "person_001",
+      "name": "Li Hua",
+      "email": "lihua@example.com",
+      "role": "owner"
+    },
+    {
+      "id": "user_002",
+      "person_id": "person_003",
+      "name": "Li Na",
+      "email": "lina@example.com",
+      "role": "admin"
+    },
+    {
+      "id": "user_003",
+      "person_id": "person_002",
+      "name": "Li Qiang",
+      "email": "liqiang@example.com",
+      "role": "admin"
+    },
+    {
+      "id": "user_004",
+      "person_id": "person_011",
+      "name": "Li Jun",
+      "email": "lijun@example.com",
+      "role": "contributor"
+    },
+    {
+      "id": "user_005",
+      "person_id": "person_012",
+      "name": "Li Tao",
+      "email": "litao@example.com",
+      "role": "contributor"
+    }
+  ],
+  "family": {
+    "id": "family_001",
+    "name": "Li Family Memory Tree",
+    "created_by": "user_001",
+    "description": "A shared family archive rooted from each authorized user's own perspective."
+  },
+  "family_members": [
+    {
+      "id": "person_001",
+      "name": "Li Hua",
+      "nickname": "Hua",
+      "gender": "female",
+      "birth_date": "1998-06-12",
+      "birth_year": 1998,
+      "is_alive": true,
+      "hometown": "Xi'an, Shaanxi, China",
+      "current_location": "Singapore",
+      "occupation": "Product Designer",
+      "relationship_to_root_user": "self",
+      "profile_photo": "/mock/photos/li_hua.jpg",
+      "bio": "The current root user. Loves photography, tea, and collecting family stories.",
+      "tree_generation": 0,
+      "branch": "self"
+    },
+    {
+      "id": "person_002",
+      "name": "Li Qiang",
+      "nickname": "Qiang",
+      "gender": "male",
+      "birth_date": "1975-03-18",
+      "birth_year": 1975,
+      "is_alive": true,
+      "hometown": "Xi'an, Shaanxi, China",
+      "current_location": "Xi'an, China",
+      "occupation": "Engineer",
+      "relationship_to_root_user": "father",
+      "profile_photo": "/mock/photos/li_qiang.jpg",
+      "bio": "Quiet, practical, and known for fixing old radios and bicycles.",
+      "tree_generation": 1,
+      "branch": "paternal"
+    },
+    {
+      "id": "person_003",
+      "name": "Li Na",
+      "nickname": "Na",
+      "gender": "female",
+      "birth_date": "1978-11-04",
+      "birth_year": 1978,
+      "is_alive": true,
+      "hometown": "Shanghai, China",
+      "current_location": "Xi'an, China",
+      "occupation": "Teacher",
+      "relationship_to_root_user": "mother",
+      "profile_photo": "/mock/photos/li_na.jpg",
+      "bio": "Warm, direct, and famous in the family for handmade dumplings.",
+      "tree_generation": 1,
+      "branch": "maternal"
+    },
+    {
+      "id": "person_004",
+      "name": "Li Wen",
+      "nickname": "Wen",
+      "gender": "male",
+      "birth_date": "1948-02-20",
+      "birth_year": 1948,
+      "death_date": "2019-10-08",
+      "death_year": 2019,
+      "is_alive": false,
+      "hometown": "Xi'an, Shaanxi, China",
+      "occupation": "Railway Worker",
+      "relationship_to_root_user": "paternal grandfather",
+      "profile_photo": "/mock/photos/li_wen.jpg",
+      "bio": "Worked on the railway for 38 years. Remembered as strict but reliable.",
+      "tree_generation": 2,
+      "branch": "paternal"
+    },
+    {
+      "id": "person_005",
+      "name": "Zhang Mei",
+      "nickname": "Mei",
+      "gender": "female",
+      "birth_date": "1950-05-06",
+      "birth_year": 1950,
+      "is_alive": true,
+      "hometown": "Suzhou, Jiangsu, China",
+      "current_location": "Xi'an, China",
+      "occupation": "Florist",
+      "relationship_to_root_user": "paternal grandmother",
+      "profile_photo": "/mock/photos/zhang_mei.jpg",
+      "bio": "Loved flowers, old songs, and keeping family photos in biscuit tins.",
+      "tree_generation": 2,
+      "branch": "paternal"
+    },
+    {
+      "id": "person_006",
+      "name": "Chen Guoliang",
+      "nickname": "Guoliang",
+      "gender": "male",
+      "birth_date": "1946-09-14",
+      "birth_year": 1946,
+      "death_date": "2015-01-22",
+      "death_year": 2015,
+      "is_alive": false,
+      "hometown": "Nanjing, Jiangsu, China",
+      "occupation": "Accountant",
+      "relationship_to_root_user": "maternal grandfather",
+      "profile_photo": "/mock/photos/chen_guoliang.jpg",
+      "bio": "Kept careful notebooks and loved calligraphy.",
+      "tree_generation": 2,
+      "branch": "maternal"
+    },
+    {
+      "id": "person_007",
+      "name": "Wang Lian",
+      "nickname": "Lian",
+      "gender": "female",
+      "birth_date": "1952-12-01",
+      "birth_year": 1952,
+      "is_alive": true,
+      "hometown": "Shanghai, China",
+      "current_location": "Shanghai, China",
+      "occupation": "Nurse",
+      "relationship_to_root_user": "maternal grandmother",
+      "profile_photo": "/mock/photos/wang_lian.jpg",
+      "bio": "Gentle but firm. The person everyone calls when they are ill.",
+      "tree_generation": 2,
+      "branch": "maternal"
+    },
+    {
+      "id": "person_008",
+      "name": "Li Zhongqi",
+      "gender": "male",
+      "birth_date": "1920-07-03",
+      "birth_year": 1920,
+      "death_date": "1998-04-09",
+      "death_year": 1998,
+      "is_alive": false,
+      "hometown": "Lu'an, Anhui, China",
+      "occupation": "Factory Worker",
+      "relationship_to_root_user": "paternal great-grandfather",
+      "profile_photo": "/mock/photos/li_zhongqi.jpg",
+      "bio": "Moved from Anhui to Xi'an for factory work after the war.",
+      "tree_generation": 3,
+      "branch": "paternal"
+    },
+    {
+      "id": "person_009",
+      "name": "Sun Aihua",
+      "gender": "female",
+      "birth_date": "1923-01-11",
+      "birth_year": 1923,
+      "death_date": "2001-06-21",
+      "death_year": 2001,
+      "is_alive": false,
+      "hometown": "Lu'an, Anhui, China",
+      "occupation": "Factory Canteen Cook",
+      "relationship_to_root_user": "paternal great-grandmother",
+      "profile_photo": "/mock/photos/sun_aihua.jpg",
+      "bio": "Remembered for feeding half the neighborhood during difficult years.",
+      "tree_generation": 3,
+      "branch": "paternal"
+    },
+    {
+      "id": "person_010",
+      "name": "Chen Mingde",
+      "gender": "male",
+      "birth_date": "1918-10-18",
+      "birth_year": 1918,
+      "death_date": "1992-03-02",
+      "death_year": 1992,
+      "is_alive": false,
+      "hometown": "Yangzhou, Jiangsu, China",
+      "occupation": "School Principal",
+      "relationship_to_root_user": "maternal great-grandfather",
+      "profile_photo": "/mock/photos/chen_mingde.jpg",
+      "bio": "Valued education and kept a small family library.",
+      "tree_generation": 3,
+      "branch": "maternal"
+    },
+    {
+      "id": "person_011",
+      "name": "Li Jun",
+      "gender": "male",
+      "birth_date": "1972-08-09",
+      "birth_year": 1972,
+      "is_alive": true,
+      "hometown": "Xi'an, Shaanxi, China",
+      "current_location": "Chengdu, China",
+      "occupation": "Restaurant Owner",
+      "relationship_to_root_user": "uncle",
+      "profile_photo": "/mock/photos/li_jun.jpg",
+      "bio": "Dad's older brother. Loud laugh, generous host, best spicy noodles.",
+      "tree_generation": 1,
+      "branch": "paternal_uncle"
+    },
+    {
+      "id": "person_012",
+      "name": "Li Tao",
+      "gender": "male",
+      "birth_date": "1980-04-28",
+      "birth_year": 1980,
+      "is_alive": true,
+      "hometown": "Xi'an, Shaanxi, China",
+      "current_location": "Shenzhen, China",
+      "occupation": "Sales Manager",
+      "relationship_to_root_user": "uncle",
+      "profile_photo": "/mock/photos/li_tao.jpg",
+      "bio": "Dad's younger brother. Always traveling for work and sending local snacks.",
+      "tree_generation": 1,
+      "branch": "paternal_uncle"
+    },
+    {
+      "id": "person_013",
+      "name": "Chen Wei",
+      "gender": "male",
+      "birth_date": "1982-02-15",
+      "birth_year": 1982,
+      "is_alive": true,
+      "hometown": "Shanghai, China",
+      "current_location": "Hangzhou, China",
+      "occupation": "Photographer",
+      "relationship_to_root_user": "uncle",
+      "profile_photo": "/mock/photos/chen_wei.jpg",
+      "bio": "Mum's younger brother. Took many of the family's best photos.",
+      "tree_generation": 1,
+      "branch": "maternal_uncle"
+    },
+    {
+      "id": "person_014",
+      "name": "Li Chen",
+      "gender": "male",
+      "birth_date": "2001-01-07",
+      "birth_year": 2001,
+      "is_alive": true,
+      "hometown": "Chengdu, China",
+      "current_location": "Beijing, China",
+      "occupation": "Graduate Student",
+      "relationship_to_root_user": "cousin",
+      "profile_photo": "/mock/photos/li_chen.jpg",
+      "bio": "Son of Uncle Li Jun. Studies history and asks many questions.",
+      "tree_generation": 0,
+      "branch": "paternal_cousin"
+    },
+    {
+      "id": "person_015",
+      "name": "Li Xiaoyu",
+      "gender": "female",
+      "birth_date": "2005-09-19",
+      "birth_year": 2005,
+      "is_alive": true,
+      "hometown": "Shenzhen, China",
+      "current_location": "Shenzhen, China",
+      "occupation": "Student",
+      "relationship_to_root_user": "cousin",
+      "profile_photo": "/mock/photos/li_xiaoyu.jpg",
+      "bio": "Daughter of Uncle Li Tao. Makes short videos about family food.",
+      "tree_generation": 0,
+      "branch": "paternal_cousin"
+    },
+    {
+      "id": "person_016",
+      "name": "Chen Yu",
+      "gender": "female",
+      "birth_date": "2008-06-30",
+      "birth_year": 2008,
+      "is_alive": true,
+      "hometown": "Hangzhou, China",
+      "current_location": "Hangzhou, China",
+      "occupation": "Student",
+      "relationship_to_root_user": "cousin",
+      "profile_photo": "/mock/photos/chen_yu.jpg",
+      "bio": "Daughter of Uncle Chen Wei. Loves drawing family portraits.",
+      "tree_generation": 0,
+      "branch": "maternal_cousin"
+    },
+    {
+      "id": "person_017",
+      "name": "Li Ming",
+      "gender": "male",
+      "birth_date": "2020-08-25",
+      "birth_year": 2020,
+      "is_alive": true,
+      "hometown": "Singapore",
+      "current_location": "Singapore",
+      "occupation": "Child",
+      "relationship_to_root_user": "son",
+      "profile_photo": "/mock/photos/li_ming.jpg",
+      "bio": "Loves toy trains and asking about old family photos.",
+      "tree_generation": -1,
+      "branch": "descendant"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "rel_001",
+      "person_a": "person_008",
+      "person_b": "person_004",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_002",
+      "person_a": "person_009",
+      "person_b": "person_004",
+      "relationship_type": "parent_child",
+      "label": "mother of"
+    },
+    {
+      "id": "rel_003",
+      "person_a": "person_010",
+      "person_b": "person_006",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_004",
+      "person_a": "person_004",
+      "person_b": "person_002",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_005",
+      "person_a": "person_005",
+      "person_b": "person_002",
+      "relationship_type": "parent_child",
+      "label": "mother of"
+    },
+    {
+      "id": "rel_006",
+      "person_a": "person_004",
+      "person_b": "person_011",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_007",
+      "person_a": "person_005",
+      "person_b": "person_011",
+      "relationship_type": "parent_child",
+      "label": "mother of"
+    },
+    {
+      "id": "rel_008",
+      "person_a": "person_004",
+      "person_b": "person_012",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_009",
+      "person_a": "person_005",
+      "person_b": "person_012",
+      "relationship_type": "parent_child",
+      "label": "mother of"
+    },
+    {
+      "id": "rel_010",
+      "person_a": "person_006",
+      "person_b": "person_003",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_011",
+      "person_a": "person_007",
+      "person_b": "person_003",
+      "relationship_type": "parent_child",
+      "label": "mother of"
+    },
+    {
+      "id": "rel_012",
+      "person_a": "person_006",
+      "person_b": "person_013",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_013",
+      "person_a": "person_007",
+      "person_b": "person_013",
+      "relationship_type": "parent_child",
+      "label": "mother of"
+    },
+    {
+      "id": "rel_014",
+      "person_a": "person_002",
+      "person_b": "person_001",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_015",
+      "person_a": "person_003",
+      "person_b": "person_001",
+      "relationship_type": "parent_child",
+      "label": "mother of"
+    },
+    {
+      "id": "rel_016",
+      "person_a": "person_011",
+      "person_b": "person_014",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_017",
+      "person_a": "person_012",
+      "person_b": "person_015",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_018",
+      "person_a": "person_013",
+      "person_b": "person_016",
+      "relationship_type": "parent_child",
+      "label": "father of"
+    },
+    {
+      "id": "rel_019",
+      "person_a": "person_001",
+      "person_b": "person_017",
+      "relationship_type": "parent_child",
+      "label": "mother of"
+    },
+    {
+      "id": "rel_020",
+      "person_a": "person_004",
+      "person_b": "person_005",
+      "relationship_type": "spouse",
+      "label": "spouse"
+    },
+    {
+      "id": "rel_021",
+      "person_a": "person_006",
+      "person_b": "person_007",
+      "relationship_type": "spouse",
+      "label": "spouse"
+    },
+    {
+      "id": "rel_022",
+      "person_a": "person_002",
+      "person_b": "person_003",
+      "relationship_type": "spouse",
+      "label": "spouse"
+    }
+  ],
+  "memories": [
+    {
+      "id": "memory_001",
+      "person_id": "person_005",
+      "author_id": "user_001",
+      "title": "Grandma in her garden",
+      "memory_type": "photo",
+      "content": "She loved her roses. Every morning she watered them before breakfast.",
+      "media": [
+        "/mock/memories/grandma_garden.jpg"
+      ],
+      "date": "2010-05-03",
+      "location": "Suzhou, China",
+      "source": "first_hand",
+      "confidence_level": "certain",
+      "visibility": "family_visible",
+      "related_people": [
+        "person_001",
+        "person_005"
+      ],
+      "tags": [
+        "flowers",
+        "garden",
+        "childhood"
+      ]
+    },
+    {
+      "id": "memory_002",
+      "person_id": "person_004",
+      "author_id": "user_002",
+      "title": "Railway winter story",
+      "memory_type": "story",
+      "content": "Mum said Grandpa repaired trains in winter with frozen hands and never complained.",
+      "media": [],
+      "date": "1986",
+      "date_is_approximate": true,
+      "location": "Xi'an Railway Station",
+      "source": "heard_from_someone",
+      "source_person_id": "person_003",
+      "confidence_level": "approximate",
+      "visibility": "family_visible",
+      "related_people": [
+        "person_004",
+        "person_002"
+      ],
+      "tags": [
+        "work",
+        "railway",
+        "family_story"
+      ]
+    },
+    {
+      "id": "memory_003",
+      "person_id": "person_005",
+      "author_id": "user_001",
+      "title": "Private hospital memory",
+      "memory_type": "story",
+      "content": "I held Grandma's hand before surgery. She told me not to worry.",
+      "media": [],
+      "date": "2018-09-12",
+      "location": "Xi'an, China",
+      "source": "first_hand",
+      "confidence_level": "certain",
+      "visibility": "private",
+      "shared_with": [],
+      "related_people": [
+        "person_001",
+        "person_005"
+      ],
+      "tags": [
+        "private",
+        "hospital",
+        "emotional"
+      ]
+    },
+    {
+      "id": "memory_004",
+      "person_id": "person_003",
+      "author_id": "user_004",
+      "title": "Spring Festival dumplings",
+      "memory_type": "photo",
+      "content": "Every Spring Festival, the whole family gathered at Mum's apartment for dumplings.",
+      "media": [
+        "/mock/memories/dumplings.jpg"
+      ],
+      "date": "2012-02-10",
+      "location": "Shanghai, China",
+      "source": "first_hand",
+      "confidence_level": "certain",
+      "visibility": "family_visible",
+      "related_people": [
+        "person_003",
+        "person_001",
+        "person_014",
+        "person_015",
+        "person_016"
+      ],
+      "tags": [
+        "festival",
+        "food",
+        "family"
+      ]
+    },
+    {
+      "id": "memory_005",
+      "person_id": "person_011",
+      "author_id": "user_001",
+      "title": "Uncle Jun's spicy noodles",
+      "memory_type": "story",
+      "content": "Uncle Jun always said you could judge a person by how much chilli they put in noodles.",
+      "media": [],
+      "date": "2016",
+      "date_is_approximate": true,
+      "location": "Chengdu, China",
+      "source": "first_hand",
+      "confidence_level": "approximate",
+      "visibility": "family_visible",
+      "related_people": [
+        "person_011",
+        "person_014"
+      ],
+      "tags": [
+        "food",
+        "uncle",
+        "humor"
+      ]
+    },
+    {
+      "id": "memory_006",
+      "person_id": "person_013",
+      "author_id": "user_002",
+      "title": "The family photographer",
+      "memory_type": "fact",
+      "content": "Uncle Wei took most of the photos at weddings, birthdays, and family trips.",
+      "media": [
+        "/mock/memories/family_photos.jpg"
+      ],
+      "date": "2009",
+      "date_is_approximate": true,
+      "location": "Hangzhou, China",
+      "source": "heard_from_someone",
+      "confidence_level": "certain",
+      "visibility": "family_visible",
+      "related_people": [
+        "person_013",
+        "person_016"
+      ],
+      "tags": [
+        "photography",
+        "family_archive"
+      ]
+    }
+  ],
+  "family_invites": [
+    {
+      "id": "invite_001",
+      "email": "lijun@example.com",
+      "person_id": "person_011",
+      "role": "contributor",
+      "status": "accepted"
+    },
+    {
+      "id": "invite_002",
+      "email": "litao@example.com",
+      "person_id": "person_012",
+      "role": "contributor",
+      "status": "accepted"
+    },
+    {
+      "id": "invite_003",
+      "email": "chenwei@example.com",
+      "person_id": "person_013",
+      "role": "contributor",
+      "status": "pending"
+    }
+  ],
+  "family_user_roles": [
+    {
+      "user_id": "user_001",
+      "family_id": "family_001",
+      "role": "owner"
+    },
+    {
+      "user_id": "user_002",
+      "family_id": "family_001",
+      "role": "admin"
+    },
+    {
+      "user_id": "user_003",
+      "family_id": "family_001",
+      "role": "admin"
+    },
+    {
+      "user_id": "user_004",
+      "family_id": "family_001",
+      "role": "contributor"
+    },
+    {
+      "user_id": "user_005",
+      "family_id": "family_001",
+      "role": "contributor"
+    }
+  ],
+  "tree_preferences": {
+    "root_person_id": "person_001",
+    "default_view": "bottom_to_top",
+    "tree_style": "organic_tree",
+    "node_style": "vector_leaf",
+    "scroll_behavior": "endless_vertical",
+    "theme": {
+      "background": "#F8F4EF",
+      "surface": "#FFFDF9",
+      "primary": "#F47C3C",
+      "secondary": "#F3D7BD",
+      "leaf": "#8FAE7E",
+      "branch": "#B48A62",
+      "text": "#2D2A26",
+      "muted_text": "#7A7067"
+    }
+  }
+}
