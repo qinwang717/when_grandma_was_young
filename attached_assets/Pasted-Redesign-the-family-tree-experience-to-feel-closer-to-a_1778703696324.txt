@@ -1,0 +1,233 @@
+Redesign the family tree experience to feel closer to an immersive editorial / cinematic interactive canvas like the websites featured on Godly.website.
+
+This should NOT feel like:
+- a traditional genealogy app
+- a rigid org chart
+- a static SVG tree
+- a corporate dashboard
+
+Instead, the experience should feel like:
+- an explorable memory space
+- a living family archive
+- a drifting emotional map
+- a cinematic relationship landscape
+
+CORE EXPERIENCE
+
+The family tree exists inside a large free-moving infinite canvas.
+
+Users should feel:
+- free to wander
+- free to drift through generations
+- like moving through memories instead of navigating folders
+
+The canvas should support:
+- smooth pan
+- inertial scrolling
+- pinch zoom
+- kinetic movement
+- momentum
+- soft easing
+- subtle depth
+
+The interaction should feel tactile, cinematic, and calm.
+
+--------------------------------------------------
+VISUAL DIRECTION
+--------------------------------------------------
+
+Overall aesthetic:
+- warm nostalgic archive
+- cinematic editorial design
+- soft emotional atmosphere
+- vintage + modern hybrid
+- “memory museum” feeling
+
+Use:
+- cream / paper-like backgrounds
+- sepia and warm dark-brown typography
+- subtle paper grain texture
+- soft shadows
+- layered depth
+- elegant whitespace
+- gentle glow and blur
+- rounded warm cards
+- delicate connecting lines
+
+Avoid:
+- sharp enterprise UI
+- harsh grids
+- bright SaaS colors
+- spreadsheet aesthetics
+- dense genealogy software styling
+
+The interface should feel emotionally warm and poetic.
+
+--------------------------------------------------
+CANVAS / TREE BEHAVIOUR
+--------------------------------------------------
+
+The family tree should behave like a spatial world.
+
+Nodes should:
+- gently float within the canvas
+- feel like entities in a landscape
+- not feel trapped inside rigid rows/columns
+
+Connections should:
+- animate softly
+- breathe subtly
+- fade with depth
+- become lighter at distant zoom levels
+
+Movement:
+- use smooth inertia and easing
+- no abrupt snapping
+- panning should feel “camera-like”
+- zooming should feel cinematic
+
+The camera movement should resemble:
+- navigating a digital exhibition
+- moving through constellations
+- exploring a memory map
+
+--------------------------------------------------
+NODE DESIGN
+--------------------------------------------------
+
+Each family member node should feel like:
+- a memory artifact
+- a portrait in an archive
+- a living identity
+
+Each node contains:
+- portrait/avatar
+- name
+- perspective-aware relationship label
+- optional nickname
+
+Relationship labels:
+- dynamically change based on current perspective owner
+- examples:
+  - Mother / Mama
+  - Wife / Little Wang
+  - Older Sister / Jiejie
+
+At distant zoom:
+- simplify labels
+- reduce visual clutter
+- fade secondary nickname
+
+At close zoom:
+- reveal richer detail
+
+--------------------------------------------------
+FOCUS INTERACTION
+--------------------------------------------------
+
+When a member node becomes sufficiently zoomed-in and centered:
+- smoothly transition into a “focused” state
+- reveal a floating profile card
+- softly dim or de-emphasize surrounding nodes
+
+Do NOT navigate away automatically.
+
+The profile card includes:
+- portrait
+- name
+- birth/death years
+- short biography preview
+- migration/location info
+- buttons:
+  - Change to [member name]'s perspective
+  - See more about [member name]
+
+The card should:
+- softly animate in
+- feel layered above the canvas
+- stay attached to the focused node
+
+When zooming out or panning away:
+- hide the card smoothly
+
+--------------------------------------------------
+DEPTH & ATMOSPHERE
+--------------------------------------------------
+
+Introduce subtle depth systems:
+- foreground/midground/background layers
+- parallax movement
+- atmospheric fading
+- scale-based opacity
+- motion blur during fast pan
+- slight node drifting
+
+Optional ambient effects:
+- paper grain
+- dust particles
+- slow floating decorative elements
+- subtle vignette
+
+The interface should feel:
+- alive
+- breathing
+- immersive
+- emotionally cinematic
+
+--------------------------------------------------
+PAGE STRUCTURE
+--------------------------------------------------
+
+Do not structure the app like pages stacked vertically.
+
+Instead:
+- the family tree IS the primary world/canvas
+- UI chrome should stay minimal
+- floating controls only
+
+Use:
+- floating perspective selector
+- minimal navigation
+- contextual overlays
+- disappearing UI when inactive
+
+The app should feel:
+- immersive
+- spatial
+- exploratory
+
+--------------------------------------------------
+TECHNICAL DIRECTION
+--------------------------------------------------
+
+Suggested technologies:
+- React
+- Framer Motion
+- React Zoom Pan Pinch OR custom camera controller
+- Canvas/WebGL optional for performance
+- Motion-based interpolation and easing
+
+Important:
+- prioritize animation quality and movement feel
+- maintain smooth performance on mobile
+- optimize large family trees
+- use requestAnimationFrame-based movement where needed
+
+--------------------------------------------------
+INTERACTION PHILOSOPHY
+--------------------------------------------------
+
+The experience should feel less like:
+“viewing family data”
+
+and more like:
+“wandering through living memories.”
+
+Prioritize:
+- emotional pacing
+- cinematic motion
+- tactile interaction
+- spatial immersion
+- warmth
+- atmosphere
+- curiosity-driven exploration

@@ -688,6 +688,11 @@ export default function Tree() {
   useEffect(() => { panRef.current = pan; }, [pan]);
   const animRaf = useRef<number | null>(null);
 
+  // Inertia momentum
+  const velocity = useRef({ x: 0, y: 0 });
+  const lastMoveTime = useRef(0);
+  const momentumRaf = useRef<number | null>(null);
+
   // Edge visibility
   const [edgesVisible, setEdgesVisible] = useState({ top: false, bottom: false, left: false, right: false });
 
@@ -839,21 +844,48 @@ export default function Tree() {
     });
   }, [pan, scale, layout]);
 
+  // ── Inertia momentum ───────────────────────────────────────────────────────
+  const startMomentum = useCallback(() => {
+    if (momentumRaf.current) cancelAnimationFrame(momentumRaf.current);
+    const decay = 0.91;
+    const tick = () => {
+      velocity.current.x *= decay;
+      velocity.current.y *= decay;
+      if (Math.abs(velocity.current.x) < 0.4 && Math.abs(velocity.current.y) < 0.4) {
+        momentumRaf.current = null;
+        return;
+      }
+      setPan((p) => ({ x: p.x + velocity.current.x, y: p.y + velocity.current.y }));
+      momentumRaf.current = requestAnimationFrame(tick);
+    };
+    momentumRaf.current = requestAnimationFrame(tick);
+  }, []);
+
   // ── Mouse events ───────────────────────────────────────────────────────────
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest?.("foreignObject")) return;
+    if (momentumRaf.current) { cancelAnimationFrame(momentumRaf.current); momentumRaf.current = null; }
+    velocity.current = { x: 0, y: 0 };
     isPanning.current = true;
     lastMouse.current = { x: e.clientX, y: e.clientY };
+    lastMoveTime.current = performance.now();
     e.preventDefault();
   }, []);
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (!isPanning.current) return;
+    const now = performance.now();
+    const dt = now - lastMoveTime.current;
     const dx = e.clientX - lastMouse.current.x;
     const dy = e.clientY - lastMouse.current.y;
     lastMouse.current = { x: e.clientX, y: e.clientY };
+    if (dt > 0 && dt < 64) velocity.current = { x: dx / dt * 16, y: dy / dt * 16 };
+    lastMoveTime.current = now;
     setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
   }, []);
-  const handleMouseUp = useCallback(() => { isPanning.current = false; }, []);
+  const handleMouseUp = useCallback(() => {
+    isPanning.current = false;
+    startMomentum();
+  }, [startMomentum]);
 
   // ── Wheel zoom ─────────────────────────────────────────────────────────────
   const handleWheel = useCallback((e: React.WheelEvent) => {
@@ -874,9 +906,12 @@ export default function Tree() {
 
   // ── Touch events ───────────────────────────────────────────────────────────
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (momentumRaf.current) { cancelAnimationFrame(momentumRaf.current); momentumRaf.current = null; }
+    velocity.current = { x: 0, y: 0 };
     if (e.touches.length === 1) {
       isPanning.current = true;
       lastMouse.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      lastMoveTime.current = performance.now();
     } else if (e.touches.length === 2) {
       isPanning.current = false;
       const dx = e.touches[0].clientX - e.touches[1].clientX;
@@ -887,9 +922,13 @@ export default function Tree() {
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     e.preventDefault();
     if (e.touches.length === 1 && isPanning.current) {
+      const now = performance.now();
+      const dt = now - lastMoveTime.current;
       const dx = e.touches[0].clientX - lastMouse.current.x;
       const dy = e.touches[0].clientY - lastMouse.current.y;
       lastMouse.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      if (dt > 0 && dt < 64) velocity.current = { x: dx / dt * 16, y: dy / dt * 16 };
+      lastMoveTime.current = now;
       setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
     } else if (e.touches.length === 2 && lastPinchDist.current !== null) {
       const dx = e.touches[0].clientX - e.touches[1].clientX;
@@ -913,7 +952,8 @@ export default function Tree() {
   const handleTouchEnd = useCallback(() => {
     isPanning.current = false;
     lastPinchDist.current = null;
-  }, []);
+    startMomentum();
+  }, [startMomentum]);
 
   const zoomIn = () => {
     const W = containerRef.current?.clientWidth ?? 0;
@@ -976,48 +1016,12 @@ export default function Tree() {
   }
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-[#F5EFE6]">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-[#F5EFE6]/95 backdrop-blur-sm border-b border-border/25 flex-shrink-0 z-10">
-        <p className="text-xs text-muted-foreground/70 uppercase tracking-widest font-medium">
-          {families?.[0]?.name}
-        </p>
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 text-[11px] text-muted-foreground/60">
-            <span className="inline-flex items-center gap-1">
-              <Heart className="w-2.5 h-2.5 text-rose-300 fill-rose-200" /> Spouse
-            </span>
-            <span className="w-px h-3 bg-border/40" />
-            <span>Parent / child</span>
-          </div>
-          <button onClick={() => setLocation("/settings")}
-            className="p-1.5 rounded-lg hover:bg-black/5 text-muted-foreground transition-colors">
-            <Settings className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+    <div className="relative w-full h-full" style={{ background: "#EDE3CE" }}>
 
-      {/* Perspective banner — shown when viewing someone else's tree */}
-      {isViewingOther && perspectiveMember && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 border-b border-amber-200/60 flex-shrink-0 z-10">
-          <button
-            onClick={returnToMyView}
-            className="flex items-center gap-1 text-amber-700 hover:text-amber-900 transition-colors text-xs font-medium"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            My view
-          </button>
-          <span className="text-amber-300">|</span>
-          <p className="text-xs text-amber-700">
-            Viewing from <span className="font-semibold">{fullName(perspectiveMember)}'s</span> perspective
-          </p>
-        </div>
-      )}
-
-      {/* Pan/zoom canvas */}
+      {/* ── Full-canvas pan/zoom area ─────────────────────────────────────────── */}
       <div
         ref={containerRef}
-        className="flex-1 relative overflow-hidden"
+        className="absolute inset-0 overflow-hidden"
         style={{ cursor: isPanning.current ? "grabbing" : "grab" }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -1028,15 +1032,39 @@ export default function Tree() {
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Background dots */}
+        {/* Paper grain texture */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          style={{ zIndex: 1, opacity: 0.055, mixBlendMode: "multiply" }}
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <filter id="tree-grain" x="0%" y="0%" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="4" stitchTiles="stitch" />
+              <feColorMatrix type="saturate" values="0" />
+            </filter>
+          </defs>
+          <rect width="100%" height="100%" filter="url(#tree-grain)" fill="#8B6340" />
+        </svg>
+
+        {/* Subtle dot grid (pans with canvas) */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }}>
           <defs>
-            <pattern id="bg-dots" x={pan.x % 28} y={pan.y % 28} width="28" height="28" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1" fill="#C8B89A" opacity="0.22" />
+            <pattern id="bg-dots" x={pan.x % 32} y={pan.y % 32} width="32" height="32" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="0.8" fill="#A89070" opacity="0.18" />
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill="url(#bg-dots)" />
         </svg>
+
+        {/* Radial vignette — soft edge atmosphere */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            zIndex: 2,
+            background: "radial-gradient(ellipse 80% 70% at 50% 50%, transparent 40%, rgba(120, 90, 50, 0.22) 100%)",
+          }}
+        />
 
         {/* Tree canvas */}
         {layout && (
@@ -1046,6 +1074,7 @@ export default function Tree() {
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
               transformOrigin: "0 0",
               willChange: "transform",
+              zIndex: 3,
             }}
           >
             <svg
@@ -1056,23 +1085,31 @@ export default function Tree() {
               <GenLabels nodes={layout.nodes} maxGen={layout.maxGen} />
               <TreeEdges edges={layout.edges} nodeMap={nodeMap} />
               <SpouseLines edges={layout.edges} nodeMap={nodeMap} />
-              {layout.nodes.map((node) => (
-                <MemberNode
-                  key={node.member.id}
-                  node={node}
-                  isSelf={node.member.id === myMember?.id}
-                  isSelected={node.member.id === (focusedNode?.member.id ?? selectedMemberId)}
-                  onClick={() => {
-                    setSelectedMemberId(node.member.id);
-                    setDismissedMemberId(null);
-                    zoomToNode(node);
-                  }}
-                  perspectiveId={activePerspectiveId ?? -1}
-                  nodeMap={nodeMap}
-                  rels={relationships}
-                  scale={scale}
-                />
-              ))}
+              {layout.nodes.map((node) => {
+                const isFocusedNode = focusedNode?.member.id === node.member.id;
+                const dimOpacity = focusedNode === null ? 1 : isFocusedNode ? 1 : 0.38;
+                return (
+                  <g
+                    key={node.member.id}
+                    style={{ opacity: dimOpacity, transition: "opacity 0.4s ease" }}
+                  >
+                    <MemberNode
+                      node={node}
+                      isSelf={node.member.id === myMember?.id}
+                      isSelected={isFocusedNode || node.member.id === selectedMemberId}
+                      onClick={() => {
+                        setSelectedMemberId(node.member.id);
+                        setDismissedMemberId(null);
+                        zoomToNode(node);
+                      }}
+                      perspectiveId={activePerspectiveId ?? -1}
+                      nodeMap={nodeMap}
+                      rels={relationships}
+                      scale={scale}
+                    />
+                  </g>
+                );
+              })}
             </svg>
           </div>
         )}
@@ -1089,9 +1126,9 @@ export default function Tree() {
         {/* Hint pill — shown only when card is not visible */}
         {perspectiveNode && !focusedNode && (
           <div className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none z-10">
-            <div className="bg-white/70 backdrop-blur-sm border border-border/30 rounded-full px-3 py-1.5 shadow-sm">
-              <p className="text-[10px] text-muted-foreground/60 whitespace-nowrap">
-                Zoom in on a person to see their profile
+            <div className="bg-[#FDFAF5]/75 backdrop-blur-sm border border-[#D4C4A8]/40 rounded-full px-3 py-1.5 shadow-sm">
+              <p className="text-[10px] text-[#9B8B7A] whitespace-nowrap tracking-wide">
+                Tap a person to focus
               </p>
             </div>
           </div>
@@ -1111,6 +1148,48 @@ export default function Tree() {
           />
         )}
       </div>
+
+      {/* ── Floating header overlay ───────────────────────────────────────────── */}
+      <div className="absolute top-0 left-0 right-0 z-30 pointer-events-none px-3 pt-3">
+        <div className="pointer-events-auto bg-[#FDFAF5]/82 backdrop-blur-md border border-[#D4C4A8]/35 rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between">
+          <p className="text-[11px] text-[#7A5C38]/80 uppercase tracking-[0.12em] font-semibold">
+            {families?.[0]?.name}
+          </p>
+          <div className="flex items-center gap-2.5">
+            <div className="hidden sm:flex items-center gap-2 text-[10px] text-[#9B8B7A]/70">
+              <span className="inline-flex items-center gap-1">
+                <Heart className="w-2.5 h-2.5 text-rose-300 fill-rose-200" /> Spouse
+              </span>
+              <span className="w-px h-3 bg-[#D4C4A8]/50" />
+              <span>Ancestor / child</span>
+            </div>
+            <button
+              onClick={() => setLocation("/settings")}
+              className="p-1.5 rounded-xl hover:bg-[#D4C4A8]/30 text-[#9B8B7A] transition-colors"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Perspective banner — floats below the header pill */}
+        {isViewingOther && perspectiveMember && (
+          <div className="mt-2 pointer-events-auto bg-[#FFF8E8]/90 backdrop-blur-md border border-amber-200/50 rounded-xl px-3.5 py-2 shadow-md flex items-center gap-2">
+            <button
+              onClick={returnToMyView}
+              className="flex items-center gap-1 text-amber-700 hover:text-amber-900 transition-colors text-[11px] font-semibold"
+            >
+              <ChevronLeft className="w-3 h-3" />
+              My view
+            </button>
+            <span className="text-amber-300/80 text-xs">|</span>
+            <p className="text-[11px] text-amber-700/90">
+              Viewing from <span className="font-semibold">{fullName(perspectiveMember)}'s</span> perspective
+            </p>
+          </div>
+        )}
+      </div>
+
     </div>
   );
 }
