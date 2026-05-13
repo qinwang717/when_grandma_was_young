@@ -788,9 +788,6 @@ export default function Tree() {
   // Tapped member for ring highlight
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
 
-  // When the user dismisses the card, suppress it for that member until zoom drops or focus shifts
-  const [dismissedMemberId, setDismissedMemberId] = useState<number | null>(null);
-
   // Once myMember loads, set initial perspective
   useEffect(() => {
     if (myMember && perspectiveMemberId === null) {
@@ -830,15 +827,12 @@ export default function Tree() {
       const dist = Math.hypot(screenX - W / 2, screenY - H / 2);
       if (dist < bestDist) { bestDist = dist; best = node; }
     }
-    // If the closest node was dismissed, suppress the card for it.
-    // But if a *different* node is now closest, clear the dismissal automatically.
-    if (best && best.member.id === dismissedMemberId) return null;
     return best;
-  }, [layout, scale, pan, dismissedMemberId]);
+  }, [layout, scale, pan]);
 
-  // Clear dismissal when the user zooms back out, so the card can reappear next time they zoom in
+  // Clear selection when user zooms back out
   useEffect(() => {
-    if (scale < FOCUS_ZOOM_LEVEL) setDismissedMemberId(null);
+    if (scale < FOCUS_ZOOM_LEVEL) setSelectedMemberId(null);
   }, [scale]);
 
   // ── Center on perspective node whenever it changes ─────────────────────────
@@ -945,6 +939,7 @@ export default function Tree() {
     lastMouse.current = { x: e.clientX, y: e.clientY };
     lastMoveTime.current = performance.now();
     setDrifted(true);
+    setSelectedMemberId(null);
     e.preventDefault();
   }, [setDrifted]);
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
@@ -1173,10 +1168,9 @@ export default function Tree() {
                     <MemberNode
                       node={node}
                       isSelf={node.member.id === myMember?.id}
-                      isSelected={isFocusedNode || node.member.id === selectedMemberId}
+                      isSelected={node.member.id === selectedMemberId}
                       onClick={() => {
                         setSelectedMemberId(node.member.id);
-                        setDismissedMemberId(null);
                         zoomToNode(node);
                       }}
                       perspectiveId={activePerspectiveId ?? -1}
@@ -1211,16 +1205,16 @@ export default function Tree() {
           </div>
         )}
 
-        {/* Member profile card — slides up when a node is near viewport center at high zoom */}
+        {/* Member profile card — slides up on node tap/click */}
         {activePerspectiveId && (
           <MemberProfileCard
-            member={focusedNode?.member ?? (selectedMemberId ? (members as Member[]).find((m) => m.id === selectedMemberId) ?? null : null)}
+            member={selectedMemberId ? (members as Member[]).find((m) => m.id === selectedMemberId) ?? null : null}
             perspectiveId={activePerspectiveId}
             familyId={activeFamilyId ?? 0}
             nodeMap={nodeMap}
             rels={relationships}
-            show={!!focusedNode && !focusedNode.isMe}
-            onDismiss={() => { if (focusedNode) setDismissedMemberId(focusedNode.member.id); }}
+            show={!!selectedMemberId && selectedMemberId !== activePerspectiveId}
+            onDismiss={() => setSelectedMemberId(null)}
             onSwitchPerspective={switchPerspective}
             onViewProfile={(id) => setLocation(`/people/${id}`)}
           />
