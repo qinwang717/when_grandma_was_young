@@ -3,20 +3,36 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Family Memory Tree API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: families
+    description: Family management
+  - name: familyMembers
+    description: Family member profiles
+  - name: relationships
+    description: Family relationships
+  - name: memories
+    description: Memories system
+  - name: invites
+    description: Family invitations
+  - name: search
+    description: Search
+  - name: storage
+    description: File uploads
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +40,1198 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ───────────────────────────────────────────────────────────────────
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthenticated
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "204":
+          description: Logged out
+
+  # ─── FAMILIES ───────────────────────────────────────────────────────────────
+  /families:
+    get:
+      operationId: listFamilies
+      tags: [families]
+      summary: List families the current user belongs to
+      responses:
+        "200":
+          description: List of families
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Family"
+
+    post:
+      operationId: createFamily
+      tags: [families]
+      summary: Create a new family
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Family"
+
+  /families/{familyId}:
+    get:
+      operationId: getFamily
+      tags: [families]
+      summary: Get a family by ID
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Family
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Family"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateFamily
+      tags: [families]
+      summary: Update a family
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Family"
+
+  /families/{familyId}/stats:
+    get:
+      operationId: getFamilyStats
+      tags: [families]
+      summary: Get family stats (member count, memory count, generation depth)
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyStats"
+
+  /families/{familyId}/activity:
+    get:
+      operationId: getFamilyActivity
+      tags: [families]
+      summary: Get recent activity feed for a family (returns last 20)
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /families/{familyId}/members-role:
+    get:
+      operationId: listFamilyUserRoles
+      tags: [families]
+      summary: List users with their roles in a family
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Users with roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FamilyUserRole"
+
+  /families/{familyId}/members-role/{userId}:
+    patch:
+      operationId: updateFamilyUserRole
+      tags: [families]
+      summary: Update a user's role in a family
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyUserRole"
+
+  # ─── FAMILY MEMBERS ──────────────────────────────────────────────────────────
+  /families/{familyId}/family-members:
+    get:
+      operationId: listFamilyMembers
+      tags: [familyMembers]
+      summary: List all family members in a family
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Family members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FamilyMember"
+
+    post:
+      operationId: createFamilyMember
+      tags: [familyMembers]
+      summary: Add a new family member
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyMemberInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyMember"
+
+  /families/{familyId}/family-members/{memberId}:
+    get:
+      operationId: getFamilyMember
+      tags: [familyMembers]
+      summary: Get a family member by ID
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Family member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyMember"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateFamilyMember
+      tags: [familyMembers]
+      summary: Update a family member
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyMemberUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyMember"
+
+    delete:
+      operationId: deleteFamilyMember
+      tags: [familyMembers]
+      summary: Delete a family member
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /families/{familyId}/family-members/{memberId}/memories:
+    get:
+      operationId: listMemberMemories
+      tags: [familyMembers]
+      summary: List memories for a specific family member (respects privacy)
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Memories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Memory"
+
+  # ─── RELATIONSHIPS ──────────────────────────────────────────────────────────
+  /families/{familyId}/relationships:
+    get:
+      operationId: listRelationships
+      tags: [relationships]
+      summary: List all relationships in a family tree
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Relationships
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Relationship"
+
+    post:
+      operationId: createRelationship
+      tags: [relationships]
+      summary: Create a relationship between two family members
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RelationshipInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Relationship"
+
+  /families/{familyId}/relationships/{relationshipId}:
+    delete:
+      operationId: deleteRelationship
+      tags: [relationships]
+      summary: Delete a relationship
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: relationshipId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── MEMORIES ───────────────────────────────────────────────────────────────
+  /families/{familyId}/memories:
+    get:
+      operationId: listMemories
+      tags: [memories]
+      summary: List memories in a family (respects visibility/privacy)
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Memories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Memory"
+
+    post:
+      operationId: createMemory
+      tags: [memories]
+      summary: Create a new memory
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemoryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+
+  /families/{familyId}/memories/{memoryId}:
+    get:
+      operationId: getMemory
+      tags: [memories]
+      summary: Get a memory by ID
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Memory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateMemory
+      tags: [memories]
+      summary: Update a memory
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemoryUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+
+    delete:
+      operationId: deleteMemory
+      tags: [memories]
+      summary: Delete a memory
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: memoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── INVITES ─────────────────────────────────────────────────────────────────
+  /families/{familyId}/invites:
+    get:
+      operationId: listInvites
+      tags: [invites]
+      summary: List pending invites for a family
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invite"
+
+    post:
+      operationId: createInvite
+      tags: [invites]
+      summary: Invite someone to join the family
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+
+  /invites/{token}/accept:
+    post:
+      operationId: acceptInvite
+      tags: [invites]
+      summary: Accept an invitation using a token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Joined family
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Family"
+        "400":
+          description: Invalid or expired token
+
+  /families/{familyId}/invites/{inviteId}:
+    delete:
+      operationId: revokeInvite
+      tags: [invites]
+      summary: Revoke an invite
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: inviteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Revoked
+
+  # ─── SEARCH ─────────────────────────────────────────────────────────────────
+  /families/{familyId}/search:
+    post:
+      operationId: searchFamily
+      tags: [search]
+      summary: Search family members and memories
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchInput"
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+
+  # ─── STORAGE ─────────────────────────────────────────────────────────────────
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # ─── AUTH ─────────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, email, name, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    RegisterInput:
+      type: object
+      required: [email, password, name]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 8
+        name:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    # ─── FAMILY ───────────────────────────────────────────────────────────
+    Family:
+      type: object
+      required: [id, name, ownerId, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        coverPhotoUrl:
+          type: ["string", "null"]
+        ownerId:
+          type: integer
+        myRole:
+          type: ["string", "null"]
+          description: "Current user's role: owner, admin, contributor, viewer"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    FamilyInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+
+    FamilyUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        coverPhotoUrl:
+          type: string
+
+    FamilyStats:
+      type: object
+      required: [memberCount, memoryCount, generationDepth, contributorCount]
+      properties:
+        memberCount:
+          type: integer
+        memoryCount:
+          type: integer
+        generationDepth:
+          type: integer
+        contributorCount:
+          type: integer
+
+    ActivityItem:
+      type: object
+      required: [id, type, actorName, description, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          description: "added_member, added_memory, joined_family, updated_member"
+        actorName:
+          type: string
+        actorAvatarUrl:
+          type: ["string", "null"]
+        description:
+          type: string
+        targetId:
+          type: ["integer", "null"]
+        targetType:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    FamilyUserRole:
+      type: object
+      required: [userId, familyId, role, userName]
+      properties:
+        userId:
+          type: integer
+        familyId:
+          type: integer
+        role:
+          type: string
+          description: "owner, admin, contributor, viewer"
+        userName:
+          type: string
+        userEmail:
+          type: string
+        userAvatarUrl:
+          type: ["string", "null"]
+        joinedAt:
+          type: string
+
+    RoleUpdate:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          description: "admin, contributor, viewer"
+
+    # ─── FAMILY MEMBER ────────────────────────────────────────────────────
+    FamilyMember:
+      type: object
+      required: [id, familyId, firstName, lastName, createdAt]
+      properties:
+        id:
+          type: integer
+        familyId:
+          type: integer
+        firstName:
+          type: string
+        lastName:
+          type: string
+        nickname:
+          type: ["string", "null"]
+        birthday:
+          type: ["string", "null"]
+        birthdayApproximate:
+          type: boolean
+        deathDate:
+          type: ["string", "null"]
+        deathDateApproximate:
+          type: boolean
+        hometown:
+          type: ["string", "null"]
+        currentLocation:
+          type: ["string", "null"]
+        occupation:
+          type: ["string", "null"]
+        bio:
+          type: ["string", "null"]
+        profilePhotoUrl:
+          type: ["string", "null"]
+        linkedUserId:
+          type: ["integer", "null"]
+          description: Links to a registered user account
+        memoryCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    FamilyMemberInput:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        nickname:
+          type: string
+        birthday:
+          type: string
+        birthdayApproximate:
+          type: boolean
+        deathDate:
+          type: string
+        deathDateApproximate:
+          type: boolean
+        hometown:
+          type: string
+        currentLocation:
+          type: string
+        occupation:
+          type: string
+        bio:
+          type: string
+        profilePhotoUrl:
+          type: string
+        linkedUserId:
+          type: integer
+
+    FamilyMemberUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        nickname:
+          type: string
+        birthday:
+          type: string
+        birthdayApproximate:
+          type: boolean
+        deathDate:
+          type: string
+        deathDateApproximate:
+          type: boolean
+        hometown:
+          type: string
+        currentLocation:
+          type: string
+        occupation:
+          type: string
+        bio:
+          type: string
+        profilePhotoUrl:
+          type: string
+
+    # ─── RELATIONSHIP ─────────────────────────────────────────────────────
+    Relationship:
+      type: object
+      required: [id, familyId, fromMemberId, toMemberId, type, createdAt]
+      properties:
+        id:
+          type: integer
+        familyId:
+          type: integer
+        fromMemberId:
+          type: integer
+        toMemberId:
+          type: integer
+        type:
+          type: string
+          description: "parent, child, spouse, sibling, other"
+        createdAt:
+          type: string
+
+    RelationshipInput:
+      type: object
+      required: [fromMemberId, toMemberId, type]
+      properties:
+        fromMemberId:
+          type: integer
+        toMemberId:
+          type: integer
+        type:
+          type: string
+          description: "parent, child, spouse, sibling, other"
+
+    # ─── MEMORY ──────────────────────────────────────────────────────────
+    Memory:
+      type: object
+      required: [id, familyId, title, type, visibility, source, confidence, createdByUserId, createdAt]
+      properties:
+        id:
+          type: integer
+        familyId:
+          type: integer
+        title:
+          type: string
+        content:
+          type: ["string", "null"]
+        type:
+          type: string
+          description: "fact, story, quote, photo, audio_note, second_hand_story"
+        visibility:
+          type: string
+          description: "private, shared, family"
+        source:
+          type: string
+          description: "first_hand, heard_from, unsure"
+        confidence:
+          type: string
+          description: "certain, approximate, unsure"
+        date:
+          type: ["string", "null"]
+        dateApproximate:
+          type: boolean
+        location:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        relatedMemberIds:
+          type: array
+          items:
+            type: integer
+        mediaUrls:
+          type: array
+          items:
+            type: string
+        createdByUserId:
+          type: integer
+        createdByName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    MemoryInput:
+      type: object
+      required: [title, type, visibility, source, confidence]
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        type:
+          type: string
+        visibility:
+          type: string
+        source:
+          type: string
+        confidence:
+          type: string
+        date:
+          type: string
+        dateApproximate:
+          type: boolean
+        location:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        relatedMemberIds:
+          type: array
+          items:
+            type: integer
+        mediaUrls:
+          type: array
+          items:
+            type: string
+
+    MemoryUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        type:
+          type: string
+        visibility:
+          type: string
+        source:
+          type: string
+        confidence:
+          type: string
+        date:
+          type: string
+        dateApproximate:
+          type: boolean
+        location:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        relatedMemberIds:
+          type: array
+          items:
+            type: integer
+        mediaUrls:
+          type: array
+          items:
+            type: string
+
+    # ─── INVITE ──────────────────────────────────────────────────────────
+    Invite:
+      type: object
+      required: [id, familyId, email, role, status, token, createdAt]
+      properties:
+        id:
+          type: integer
+        familyId:
+          type: integer
+        email:
+          type: string
+        role:
+          type: string
+          description: "admin, contributor, viewer"
+        status:
+          type: string
+          description: "pending, accepted, revoked, expired"
+        token:
+          type: string
+        invitedByName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        expiresAt:
+          type: ["string", "null"]
+
+    InviteInput:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          type: string
+        role:
+          type: string
+          description: "admin, contributor, viewer"
+
+    # ─── SEARCH ──────────────────────────────────────────────────────────
+    SearchInput:
+      type: object
+      required: [q]
+      properties:
+        q:
+          type: string
+        entityType:
+          type: string
+          description: "member, memory, or all"
+
+    SearchResults:
+      type: object
+      required: [members, memories]
+      properties:
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyMember"
+        memories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Memory"
+
+    # ─── STORAGE ─────────────────────────────────────────────────────────
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+        contentType:
+          type: string
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string

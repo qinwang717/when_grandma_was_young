@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network">
+  <rect x="16" y="16" width="68" height="68" rx="34" fill="#E8AA8C" stroke="none" opacity="0.2"/>
+  <path d="M50 24v20M50 44c-14 0-24 10-24 24M50 44c14 0 24 10 24 24" stroke="#D37E5D" stroke-width="6"/>
+  <circle cx="50" cy="20" r="6" fill="#A8B49C" stroke="none"/>
+  <circle cx="26" cy="74" r="6" fill="#A8B49C" stroke="none"/>
+  <circle cx="74" cy="74" r="6" fill="#A8B49C" stroke="none"/>
+</svg>
