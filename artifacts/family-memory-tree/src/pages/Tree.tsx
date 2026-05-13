@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect, useCallback } from "react";
 import {
   useListFamilies,
   useListFamilyMembers,
@@ -7,21 +7,28 @@ import {
 } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, Settings } from "lucide-react";
+import { Heart, Settings, Plus, Minus, Crosshair } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Member = {
   id: number;
   firstName: string;
   lastName: string;
-  nickname?: string | null;
   birthday?: string | null;
   deathDate?: string | null;
   profilePhotoUrl?: string | null;
   linkedUserId?: number | null;
 };
-
 type Rel = { id: number; fromMemberId: number; toMemberId: number; type: string };
+interface LayoutNode {
+  member: Member;
+  col: number;
+  gen: number;
+  x: number;
+  y: number;
+  isMe: boolean;
+}
+interface LayoutEdge { fromId: number; toId: number; type: "parent" | "spouse" }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const getYear = (d?: string | null) => (d ? d.slice(0, 4) : null);
@@ -31,61 +38,38 @@ const formatYears = (m: Member) => {
   return b ? (d ? `${b} – ${d}` : `${b} –`) : "";
 };
 const fullName = (m: Member) => `${m.firstName} ${m.lastName}`.trim();
-const initials = (m: Member) =>
-  `${m.firstName?.[0] ?? ""}${m.lastName?.[0] ?? ""}`.toUpperCase();
-const birthYear = (m: Member | undefined) =>
-  m?.birthday ? parseInt(m.birthday.slice(0, 4)) : 9999;
+const initials = (m: Member) => `${m.firstName?.[0] ?? ""}${m.lastName?.[0] ?? ""}`.toUpperCase();
+const bYear = (m: Member | undefined) => m?.birthday ? parseInt(m.birthday.slice(0, 4)) : 9999;
 
 // ── Layout constants ──────────────────────────────────────────────────────────
-const COL_W = 110;   // px per column
-const ROW_H = 200;   // px per row (generation)
-const NODE_R = 38;   // avatar radius px
-const ME_COL = 4;    // fixed column for ME
+const COL_W = 120;
+const ROW_H = 210;
+const NODE_R = 38;
+const ME_COL = 4;
+const PADDING = 60;
 
 // ── Layout engine ─────────────────────────────────────────────────────────────
-interface LayoutNode {
-  member: Member;
-  col: number;   // column index (can be fractional → rounded for pixel)
-  gen: number;   // generation (0=ME, +ve=ancestor, -ve=descendant)
-  x: number;     // pixel x (center)
-  y: number;     // pixel y (center of avatar)
-  isMe: boolean;
-}
-
-interface LayoutEdge {
-  fromId: number;
-  toId: number;
-  type: "parent" | "spouse";
-}
-
-function buildLayout(
-  meId: number,
-  members: Member[],
-  rels: Rel[],
-): { nodes: LayoutNode[]; edges: LayoutEdge[]; totalW: number; totalH: number } {
+function buildLayout(meId: number, members: Member[], rels: Rel[]) {
   const byId = new Map(members.map((m) => [m.id, m]));
 
-  // ── Step 1: BFS from ME to assign generations ───────────────────────────
+  // BFS from ME → assign generations
   const genMap = new Map<number, number>();
   genMap.set(meId, 0);
-  const q: { id: number; gen: number }[] = [{ id: meId, gen: 0 }];
+  const bq: { id: number; gen: number }[] = [{ id: meId, gen: 0 }];
   const vis = new Set([meId]);
-  while (q.length) {
-    const { id, gen } = q.shift()!;
+  while (bq.length) {
+    const { id, gen } = bq.shift()!;
     for (const r of rels) {
       if (r.type === "parent" && r.toMemberId === id && !vis.has(r.fromMemberId)) {
-        vis.add(r.fromMemberId);
-        genMap.set(r.fromMemberId, gen + 1);
-        q.push({ id: r.fromMemberId, gen: gen + 1 });
+        vis.add(r.fromMemberId); genMap.set(r.fromMemberId, gen + 1);
+        bq.push({ id: r.fromMemberId, gen: gen + 1 });
       }
       if (r.type === "parent" && r.fromMemberId === id && !vis.has(r.toMemberId)) {
-        vis.add(r.toMemberId);
-        genMap.set(r.toMemberId, gen - 1);
-        q.push({ id: r.toMemberId, gen: gen - 1 });
+        vis.add(r.toMemberId); genMap.set(r.toMemberId, gen - 1);
+        bq.push({ id: r.toMemberId, gen: gen - 1 });
       }
     }
   }
-  // spouses get same gen
   for (const r of rels.filter((r) => r.type === "spouse")) {
     if (genMap.has(r.fromMemberId) && !genMap.has(r.toMemberId))
       genMap.set(r.toMemberId, genMap.get(r.fromMemberId)!);
@@ -93,14 +77,11 @@ function buildLayout(
       genMap.set(r.fromMemberId, genMap.get(r.toMemberId)!);
   }
 
-  const maxGen = Math.max(...genMap.values());
-  const minGen = Math.min(...genMap.values());
+  const maxGen = members.reduce((m, mem) => Math.max(m, genMap.get(mem.id) ?? 0), 0);
+  const minGen = members.reduce((m, mem) => Math.min(m, genMap.get(mem.id) ?? 0), 0);
 
-  // helpers
   const spouseOf = (id: number) => {
-    const r = rels.find(
-      (r) => r.type === "spouse" && (r.fromMemberId === id || r.toMemberId === id),
-    );
+    const r = rels.find((r) => r.type === "spouse" && (r.fromMemberId === id || r.toMemberId === id));
     return r ? (r.fromMemberId === id ? r.toMemberId : r.fromMemberId) : undefined;
   };
   const childrenOf = (id: number) =>
@@ -108,246 +89,148 @@ function buildLayout(
   const parentsOf = (id: number) =>
     rels.filter((r) => r.type === "parent" && r.toMemberId === id).map((r) => r.fromMemberId);
   const coupleChildren = (id: number) => {
-    const own = childrenOf(id);
     const sp = spouseOf(id);
-    return sp ? [...new Set([...own, ...childrenOf(sp)])] : own;
+    return sp ? [...new Set([...childrenOf(id), ...childrenOf(sp)])] : childrenOf(id);
   };
 
-  // ── Step 2: Classify paternal / maternal ─────────────────────────────────
-  // ME's parents sorted by birth year: earlier = father (paternal)
-  const meParentIds = parentsOf(meId)
-    .filter((id) => genMap.has(id))
-    .sort((a, b) => birthYear(byId.get(a)) - birthYear(byId.get(b)));
-  const fatherId = meParentIds[0];
-  const motherId = meParentIds[1];
-
-  const paternalSet = new Set<number>();
-  const maternalSet = new Set<number>();
-
-  function bfsRelatives(startId: number, target: Set<number>) {
-    const visited = new Set([meId]);
-    const bq = [startId];
-    while (bq.length) {
-      const cur = bq.shift()!;
-      if (visited.has(cur)) continue;
-      visited.add(cur);
-      target.add(cur);
-      // go up (parents), sideways (siblings via parents), and down (children)
-      [...parentsOf(cur), ...childrenOf(cur)].forEach((n) => {
-        if (!visited.has(n) && genMap.has(n)) bq.push(n);
-      });
-      // include spouse
-      const sp = spouseOf(cur);
-      if (sp && !visited.has(sp) && genMap.has(sp)) {
-        target.add(sp);
-        bq.push(sp);
-      }
-    }
-  }
-
-  if (fatherId) bfsRelatives(fatherId, paternalSet);
-  if (motherId) bfsRelatives(motherId, maternalSet);
-
-  // ── Step 3: Assign columns ───────────────────────────────────────────────
-  const colMap = new Map<number, number>(); // memberId → column
+  // Column assignment
+  const colMap = new Map<number, number>();
   colMap.set(meId, ME_COL);
 
-  // Place ME's children below ME (centered)
-  const meChildren = coupleChildren(meId).filter((id) => genMap.has(id));
-  meChildren.sort((a, b) => birthYear(byId.get(a)) - birthYear(byId.get(b)));
+  // ME's children
+  const meChildren = coupleChildren(meId).filter((id) => genMap.has(id))
+    .sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)));
   meChildren.forEach((cid, i) => {
-    const offset = i - (meChildren.length - 1) / 2;
-    colMap.set(cid, ME_COL + offset * 2);
+    colMap.set(cid, ME_COL + (i - (meChildren.length - 1) / 2) * 2);
   });
 
-  // Place ME's parents
+  // ME's parents (father = earlier birth year → left)
+  const meParents = parentsOf(meId).filter((id) => genMap.has(id))
+    .sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)));
+  const fatherId = meParents[0];
+  const motherId = meParents[1];
   if (fatherId) colMap.set(fatherId, ME_COL - 1);
   if (motherId) colMap.set(motherId, ME_COL + 1);
 
-  // Paternal uncles (siblings of father, sorted by birth year, placed left of father)
+  // Paternal uncles — youngest closest to father (so oldest is furthest left)
   if (fatherId) {
-    const fatherParents = parentsOf(fatherId).filter((id) => genMap.has(id));
-    const paternalUncles: number[] = [];
-    for (const gp of fatherParents) {
-      coupleChildren(gp)
-        .filter((id) => id !== fatherId && !colMap.has(id) && genMap.has(id))
-        .forEach((id) => paternalUncles.push(id));
-    }
-    const uniqueUncles = [...new Set(paternalUncles)].sort(
-      (a, b) => birthYear(byId.get(b)) - birthYear(byId.get(a)), // youngest first (closest to father)
-    );
-    uniqueUncles.forEach((uncleId, i) => {
-      const col = (colMap.get(fatherId!) ?? ME_COL - 1) - (i + 1);
-      colMap.set(uncleId, col);
-      // Place uncle's children below uncle
-      const cousins = coupleChildren(uncleId)
-        .filter((id) => !colMap.has(id) && genMap.has(id))
-        .sort((a, b) => birthYear(byId.get(a)) - birthYear(byId.get(b)));
-      cousins.forEach((cousinId, j) => {
-        const offset = j - (cousins.length - 1) / 2;
-        colMap.set(cousinId, col + offset);
-      });
+    const uncles = [...new Set(
+      parentsOf(fatherId).filter((id) => genMap.has(id))
+        .flatMap((gp) => coupleChildren(gp).filter((id) => id !== fatherId && !colMap.has(id) && genMap.has(id)))
+    )].sort((a, b) => bYear(byId.get(b)) - bYear(byId.get(a)));
+    uncles.forEach((uid, i) => {
+      const col = (colMap.get(fatherId)!) - (i + 1);
+      colMap.set(uid, col);
+      coupleChildren(uid).filter((id) => !colMap.has(id) && genMap.has(id))
+        .sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)))
+        .forEach((cid, j) => colMap.set(cid, col + j));
     });
   }
 
-  // Maternal uncles (siblings of mother, placed right of mother)
+  // Maternal uncles — oldest closest to mother (so youngest is furthest right)
   if (motherId) {
-    const motherParents = parentsOf(motherId).filter((id) => genMap.has(id));
-    const maternalUncles: number[] = [];
-    for (const gp of motherParents) {
-      coupleChildren(gp)
-        .filter((id) => id !== motherId && !colMap.has(id) && genMap.has(id))
-        .forEach((id) => maternalUncles.push(id));
-    }
-    const uniqueUncles = [...new Set(maternalUncles)].sort(
-      (a, b) => birthYear(byId.get(a)) - birthYear(byId.get(b)), // oldest first (closest to mother)
-    );
-    uniqueUncles.forEach((uncleId, i) => {
-      const col = (colMap.get(motherId!) ?? ME_COL + 1) + (i + 1);
-      colMap.set(uncleId, col);
-      const cousins = coupleChildren(uncleId)
-        .filter((id) => !colMap.has(id) && genMap.has(id))
-        .sort((a, b) => birthYear(byId.get(a)) - birthYear(byId.get(b)));
-      cousins.forEach((cousinId, j) => {
-        const offset = j - (cousins.length - 1) / 2;
-        colMap.set(cousinId, col + offset);
-      });
+    const uncles = [...new Set(
+      parentsOf(motherId).filter((id) => genMap.has(id))
+        .flatMap((gp) => coupleChildren(gp).filter((id) => id !== motherId && !colMap.has(id) && genMap.has(id)))
+    )].sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)));
+    uncles.forEach((uid, i) => {
+      const col = (colMap.get(motherId)!) + (i + 1);
+      colMap.set(uid, col);
+      coupleChildren(uid).filter((id) => !colMap.has(id) && genMap.has(id))
+        .sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)))
+        .forEach((cid, j) => colMap.set(cid, col + j));
     });
   }
 
-  // Place grandparents and great-grandparents above their children (midpoint)
+  // Grandparents and above: midpoint of their children
   for (let gen = 2; gen <= maxGen; gen++) {
     const genMembers = members.filter((m) => genMap.get(m.id) === gen && !colMap.has(m.id));
     for (const m of genMembers) {
-      // Find their children that are already placed
-      const kids = coupleChildren(m.id).filter((id) => colMap.has(id));
-      if (kids.length === 0) continue;
-      const midX = kids.reduce((s, id) => s + colMap.get(id)!, 0) / kids.length;
-      // Check if this member has a spouse already placed
+      if (colMap.has(m.id)) continue;
+      const kids = coupleChildren(m.id).filter((k) => colMap.has(k));
+      if (!kids.length) continue;
+      const midX = kids.reduce((s, k) => s + colMap.get(k)!, 0) / kids.length;
       const sp = spouseOf(m.id);
-      if (sp && colMap.has(sp)) {
-        // Both already placed, skip
-        continue;
-      }
       if (sp && !colMap.has(sp)) {
-        // Place both as couple around midX
         colMap.set(m.id, midX - 0.5);
         colMap.set(sp, midX + 0.5);
-      } else {
+      } else if (!colMap.has(m.id)) {
         colMap.set(m.id, midX);
       }
     }
   }
 
-  // Any remaining unplaced members: place adjacent to their spouse or at edge
+  // Fallback for any unplaced
   for (const [id] of genMap.entries()) {
     if (!colMap.has(id)) {
       const sp = spouseOf(id);
-      if (sp && colMap.has(sp)) {
-        colMap.set(id, colMap.get(sp)! + 1);
-      } else {
-        colMap.set(id, ME_COL); // fallback
-      }
+      colMap.set(id, sp && colMap.has(sp) ? colMap.get(sp)! + 1 : ME_COL);
     }
   }
 
-  // ── Step 4: Normalize columns to integer offsets ─────────────────────────
-  // Collect all column values and find unique sorted set
-  const allCols = [...colMap.values()].sort((a, b) => a - b);
-  const uniqueSorted = [...new Set(allCols)];
-  // Map each unique column value to an integer index with spacing
-  const colIndex = new Map<number, number>();
-  uniqueSorted.forEach((c, i) => colIndex.set(c, i));
-  const normalizedCol = (raw: number) => colIndex.get(raw) ?? 0;
+  // Normalize raw columns → integer indices with spacing
+  const allRawCols = [...colMap.values()].sort((a, b) => a - b);
+  const uniqueSorted = [...new Set(allRawCols)];
+  const colIndex = new Map(uniqueSorted.map((c, i) => [c, i]));
+  const normCol = (raw: number) => colIndex.get(raw) ?? 0;
 
   const totalCols = uniqueSorted.length;
-  const totalRows = maxGen - minGen + 1;
-  const totalW = totalCols * COL_W + COL_W;
-  const totalH = totalRows * ROW_H + 40;
+  const genToY = (gen: number) => (maxGen - gen) * ROW_H + NODE_R + PADDING;
 
-  const genToY = (gen: number) => (maxGen - gen) * ROW_H + NODE_R + 20;
+  // Tree bounding box (in canvas coords)
+  const treeW = totalCols * COL_W + PADDING * 2;
+  const treeH = (maxGen - minGen + 1) * ROW_H + NODE_R * 2 + PADDING * 2;
 
-  // ── Step 5: Build node list ───────────────────────────────────────────────
+  // Build nodes
   const nodes: LayoutNode[] = [];
   for (const [id, gen] of genMap.entries()) {
     const member = byId.get(id);
     if (!member) continue;
-    const rawCol = colMap.get(id) ?? ME_COL;
-    const col = normalizedCol(rawCol);
+    const col = normCol(colMap.get(id) ?? ME_COL);
     nodes.push({
-      member,
-      col,
-      gen,
-      x: col * COL_W + COL_W / 2,
+      member, col, gen,
+      x: PADDING + col * COL_W + COL_W / 2,
       y: genToY(gen),
       isMe: id === meId,
     });
   }
 
-  // ── Step 6: Build edges ───────────────────────────────────────────────────
+  // Build edges
   const edges: LayoutEdge[] = rels
     .filter((r) => genMap.has(r.fromMemberId) && genMap.has(r.toMemberId))
     .map((r) => ({ fromId: r.fromMemberId, toId: r.toMemberId, type: r.type as "parent" | "spouse" }));
 
-  return { nodes, edges, totalW, totalH };
+  return { nodes, edges, treeW, treeH, maxGen, minGen };
 }
 
-// ── SVG Connections ───────────────────────────────────────────────────────────
-function TreeEdges({
-  edges,
-  nodeMap,
-}: {
-  edges: LayoutEdge[];
-  nodeMap: Map<number, LayoutNode>;
-}) {
-  const parentEdges = edges.filter((e) => e.type === "parent");
-
-  // Group children by their parents (couple or single)
-  // For each child, draw a connection from the midpoint of its parents down to the child
-  const childGroups = new Map<number, number[]>(); // childId → parentIds
-  for (const e of parentEdges) {
+// ── SVG Connection lines ───────────────────────────────────────────────────────
+function TreeEdges({ edges, nodeMap }: { edges: LayoutEdge[]; nodeMap: Map<number, LayoutNode> }) {
+  const childGroups = new Map<number, number[]>();
+  for (const e of edges.filter((e) => e.type === "parent")) {
     if (!childGroups.has(e.toId)) childGroups.set(e.toId, []);
     childGroups.get(e.toId)!.push(e.fromId);
   }
-
   return (
     <g>
       {[...childGroups.entries()].map(([childId, parentIds]) => {
         const child = nodeMap.get(childId);
         if (!child) return null;
         const parents = parentIds.map((id) => nodeMap.get(id)).filter(Boolean) as LayoutNode[];
-        if (parents.length === 0) return null;
-
-        const midX =
-          parents.reduce((s, p) => s + p.x, 0) / parents.length;
-        const midY =
-          parents.reduce((s, p) => s + p.y, 0) / parents.length + NODE_R + 12;
+        if (!parents.length) return null;
+        const midX = parents.reduce((s, p) => s + p.x, 0) / parents.length;
+        const parentsBottomY = parents.reduce((s, p) => s + p.y, 0) / parents.length + NODE_R + 14;
         const childTopY = child.y - NODE_R - 2;
-        const midpointY = (midY + childTopY) / 2;
-
+        const elbowY = (parentsBottomY + childTopY) / 2;
         return (
           <g key={`edge-${childId}`}>
-            {/* Line from parent(s) midpoint down to child */}
+            {parents.length > 1 && parents.map((p) => (
+              <line key={p.member.id} x1={p.x} y1={p.y + NODE_R + 2} x2={p.x} y2={parentsBottomY - 12}
+                stroke="#D4C4A8" strokeWidth={1.5} />
+            ))}
             <path
-              d={`M ${midX} ${midY} L ${midX} ${midpointY} L ${child.x} ${midpointY} L ${child.x} ${childTopY}`}
-              fill="none"
-              stroke="#C9B99A"
-              strokeWidth={1.5}
-              strokeDasharray={parents.length > 1 ? "none" : "4,3"}
+              d={`M ${midX} ${parentsBottomY} L ${midX} ${elbowY} L ${child.x} ${elbowY} L ${child.x} ${childTopY}`}
+              fill="none" stroke="#D4C4A8" strokeWidth={1.5}
             />
-            {/* Individual lines from each parent down to midpoint (when couple) */}
-            {parents.length > 1 &&
-              parents.map((p) => (
-                <line
-                  key={p.member.id}
-                  x1={p.x}
-                  y1={p.y + NODE_R + 2}
-                  x2={p.x}
-                  y2={midY - 8}
-                  stroke="#C9B99A"
-                  strokeWidth={1.5}
-                />
-              ))}
           </g>
         );
       })}
@@ -355,78 +238,79 @@ function TreeEdges({
   );
 }
 
-// ── Member card ───────────────────────────────────────────────────────────────
-function MemberCard({
-  node,
-  onClick,
-}: {
-  node: LayoutNode;
-  onClick: () => void;
-}) {
+function SpouseLines({ edges, nodeMap }: { edges: LayoutEdge[]; nodeMap: Map<number, LayoutNode> }) {
+  const seen = new Set<string>();
+  return (
+    <g>
+      {edges.filter((e) => e.type === "spouse").map((e) => {
+        const key = [e.fromId, e.toId].sort().join("-");
+        if (seen.has(key)) return null;
+        seen.add(key);
+        const a = nodeMap.get(e.fromId);
+        const b = nodeMap.get(e.toId);
+        if (!a || !b) return null;
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const x1 = Math.min(a.x, b.x) + NODE_R + 4;
+        const x2 = Math.max(a.x, b.x) - NODE_R - 4;
+        return (
+          <g key={`spouse-${key}`}>
+            <line x1={x1} y1={my} x2={x2} y2={my} stroke="#F0BDB4" strokeWidth={1.5} strokeDasharray="3,2" />
+            <text x={mx} y={my + 5} textAnchor="middle" fontSize={12} fill="#E07060">♥</text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+// ── Member node (rendered as SVG foreignObject) ───────────────────────────────
+function MemberNode({ node, onClick }: { node: LayoutNode; onClick: () => void }) {
   const { member, isMe } = node;
   const dead = !!member.deathDate;
-  const avatarSize = isMe ? NODE_R * 2 + 8 : NODE_R * 2;
-
+  const size = isMe ? NODE_R * 2 + 10 : NODE_R * 2;
+  const fw = size + 20;
+  const fh = size + 52;
   return (
-    <foreignObject
-      x={node.x - avatarSize / 2 - 8}
-      y={node.y - NODE_R - 4}
-      width={avatarSize + 16}
-      height={avatarSize + 48}
-    >
-      <div
-        onClick={onClick}
+    <foreignObject x={node.x - fw / 2} y={node.y - NODE_R - 4} width={fw} height={fh}>
+      <div onClick={onClick}
         className="flex flex-col items-center cursor-pointer group select-none"
-        style={{ width: avatarSize + 16 }}
-      >
+        style={{ width: fw }}>
         <div className="relative">
-          <Avatar
-            style={{ width: avatarSize, height: avatarSize }}
-            className={`shadow-md transition-transform group-hover:scale-110 ${
+          <Avatar style={{ width: size, height: size }}
+            className={`shadow-md transition-transform duration-150 group-hover:scale-110 ${
               isMe
-                ? "ring-4 ring-primary ring-offset-3 ring-offset-[#F8F4EF]"
+                ? "ring-4 ring-primary ring-offset-3 ring-offset-[#F5EFE6]"
                 : dead
-                  ? "ring-2 ring-muted-foreground/25 ring-offset-1 opacity-75"
-                  : "ring-2 ring-border/60 ring-offset-1 ring-offset-[#F8F4EF]"
-            }`}
-          >
+                  ? "ring-2 ring-muted-foreground/20 ring-offset-1 opacity-70"
+                  : "ring-2 ring-border/50 ring-offset-1 ring-offset-[#F5EFE6]"
+            }`}>
             <AvatarImage src={member.profilePhotoUrl ?? undefined} />
-            <AvatarFallback
-              className={`font-serif ${
-                isMe
-                  ? "bg-primary/15 text-primary text-base"
-                  : dead
-                    ? "bg-muted text-muted-foreground text-xs"
-                    : "bg-secondary/30 text-foreground/80 text-xs"
-              }`}
-            >
+            <AvatarFallback className={`font-serif ${
+              isMe ? "bg-primary/15 text-primary text-lg" :
+              dead ? "bg-muted text-muted-foreground text-xs" :
+              "bg-secondary/25 text-foreground/80 text-sm"}`}>
               {initials(member)}
             </AvatarFallback>
           </Avatar>
           {dead && (
-            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-muted rounded-full border border-[#F8F4EF] flex items-center justify-center">
-              <span className="text-[7px] text-muted-foreground">†</span>
+            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-muted rounded-full border border-[#F5EFE6] flex items-center justify-center">
+              <span className="text-[7px] text-muted-foreground leading-none">†</span>
             </span>
           )}
           {isMe && (
-            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
+            <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm">
               ME
             </span>
           )}
         </div>
-
-        <div className="text-center mt-3 px-1">
-          <div
-            className={`text-[11px] font-medium leading-tight group-hover:text-primary transition-colors ${
-              isMe ? "text-primary font-semibold" : "text-foreground"
-            }`}
-          >
+        <div className="text-center mt-3.5 px-1">
+          <div className={`text-[11px] font-medium leading-tight group-hover:text-primary transition-colors ${
+            isMe ? "text-primary font-semibold" : "text-foreground/90"}`}>
             {fullName(member)}
           </div>
           {formatYears(member) && (
-            <div className="text-[9px] text-muted-foreground mt-0.5">
-              {formatYears(member)}
-            </div>
+            <div className="text-[9px] text-muted-foreground mt-0.5">{formatYears(member)}</div>
           )}
         </div>
       </div>
@@ -434,91 +318,22 @@ function MemberCard({
   );
 }
 
-// ── Spouse hearts ─────────────────────────────────────────────────────────────
-function SpouseHearts({
-  edges,
-  nodeMap,
-}: {
-  edges: LayoutEdge[];
-  nodeMap: Map<number, LayoutNode>;
-}) {
-  const seen = new Set<string>();
-  return (
-    <g>
-      {edges
-        .filter((e) => e.type === "spouse")
-        .map((e) => {
-          const key = [e.fromId, e.toId].sort().join("-");
-          if (seen.has(key)) return null;
-          seen.add(key);
-          const a = nodeMap.get(e.fromId);
-          const b = nodeMap.get(e.toId);
-          if (!a || !b) return null;
-          const mx = (a.x + b.x) / 2;
-          const my = (a.y + b.y) / 2;
-          return (
-            <g key={`heart-${key}`}>
-              {/* Dashed line between spouses */}
-              <line
-                x1={Math.min(a.x, b.x) + NODE_R + 2}
-                y1={my}
-                x2={Math.max(a.x, b.x) - NODE_R - 2}
-                y2={my}
-                stroke="#F0BDB4"
-                strokeWidth={1.5}
-                strokeDasharray="3,2"
-              />
-              {/* Heart */}
-              <text
-                x={mx}
-                y={my + 5}
-                textAnchor="middle"
-                fontSize={12}
-                fill="#E87461"
-              >
-                ♥
-              </text>
-            </g>
-          );
-        })}
-    </g>
-  );
-}
-
 // ── Generation labels ─────────────────────────────────────────────────────────
 const GEN_LABELS: Record<number, string> = {
-  3: "Great-grandparents",
-  2: "Grandparents",
-  1: "Parents",
-  0: "Your generation",
-  "-1": "Children",
+  3: "Great-grandparents", 2: "Grandparents", 1: "Parents",
+  0: "Your generation", "-1": "Children", "-2": "Grandchildren",
 };
-
-function GenerationLabels({
-  genMap,
-  maxGen,
-}: {
-  genMap: Map<number, number>;
-  maxGen: number;
-}) {
-  const gens = [...new Set(genMap.values())].sort((a, b) => b - a);
+function GenLabels({ nodes, maxGen }: { nodes: LayoutNode[]; maxGen: number }) {
+  const gens = [...new Set(nodes.map((n) => n.gen))].sort((a, b) => b - a);
   return (
     <>
       {gens.map((gen) => {
-        const label = GEN_LABELS[gen] ?? (gen > 0 ? `+${gen} generations` : `${Math.abs(gen)} gen below`);
-        const y = (maxGen - gen) * ROW_H + 6;
+        const label = GEN_LABELS[gen] ?? (gen > 0 ? `Ancestors (+${gen})` : `Descendants (${Math.abs(gen)})`);
+        const y = (maxGen - gen) * ROW_H + PADDING - 10;
         return (
-          <text
-            key={gen}
-            x={6}
-            y={y}
-            fontSize={9}
-            fill="#A8957A"
-            fontFamily="'Outfit', sans-serif"
-            letterSpacing={1}
-            className="uppercase"
-          >
-            {label}
+          <text key={gen} x={PADDING / 2} y={y} fontSize={9} fill="#B5A080"
+            fontFamily="Outfit, sans-serif" letterSpacing={0.8} textAnchor="start">
+            {label.toUpperCase()}
           </text>
         );
       })}
@@ -526,10 +341,71 @@ function GenerationLabels({
   );
 }
 
-// ── Main Tree page ────────────────────────────────────────────────────────────
+// ── Edge boundary indicators ──────────────────────────────────────────────────
+type EdgeSide = "top" | "bottom" | "left" | "right";
+function EdgeIndicator({ side, visible }: { side: EdgeSide; visible: boolean }) {
+  if (!visible) return null;
+  const baseClass = "absolute pointer-events-none flex items-center justify-center z-20 transition-opacity duration-300";
+  const sideClass: Record<EdgeSide, string> = {
+    top: "top-14 left-1/2 -translate-x-1/2",
+    bottom: "bottom-20 left-1/2 -translate-x-1/2",
+    left: "left-3 top-1/2 -translate-y-1/2",
+    right: "right-3 top-1/2 -translate-y-1/2",
+  };
+  const isVertical = side === "left" || side === "right";
+  return (
+    <div className={`${baseClass} ${sideClass[side]}`}>
+      <div className={`bg-white/80 backdrop-blur-sm border border-border/40 shadow-sm rounded-full px-3 py-1.5 ${isVertical ? "writing-mode-vertical" : ""}`}>
+        <p className={`text-[10px] text-muted-foreground font-medium whitespace-nowrap ${isVertical ? "[writing-mode:vertical-lr] rotate-180" : ""}`}>
+          No more records
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Zoom controls ─────────────────────────────────────────────────────────────
+function ZoomControls({
+  onZoomIn, onZoomOut, onCenter, scale,
+}: { onZoomIn: () => void; onZoomOut: () => void; onCenter: () => void; scale: number }) {
+  return (
+    <div className="absolute bottom-24 right-4 z-20 flex flex-col gap-1">
+      <button onClick={onZoomIn}
+        className="w-9 h-9 bg-white/90 backdrop-blur-sm border border-border/40 shadow-sm rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white transition-colors"
+        disabled={scale >= 2.5}>
+        <Plus className="w-4 h-4" />
+      </button>
+      <div className="bg-white/90 backdrop-blur-sm border border-border/40 shadow-sm rounded-lg px-2 py-1 text-center">
+        <span className="text-[10px] text-muted-foreground font-medium">{Math.round(scale * 100)}%</span>
+      </div>
+      <button onClick={onZoomOut}
+        className="w-9 h-9 bg-white/90 backdrop-blur-sm border border-border/40 shadow-sm rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white transition-colors"
+        disabled={scale <= 0.3}>
+        <Minus className="w-4 h-4" />
+      </button>
+      <button onClick={onCenter}
+        className="w-9 h-9 bg-white/90 backdrop-blur-sm border border-border/40 shadow-sm rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white transition-colors mt-1">
+        <Crosshair className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+// ── Main page ─────────────────────────────────────────────────────────────────
 export default function Tree() {
   const [, setLocation] = useLocation();
-  const [showTooltip, setShowTooltip] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Pan/zoom state
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [scale, setScale] = useState(1);
+  const isPanning = useRef(false);
+  const lastMouse = useRef({ x: 0, y: 0 });
+  const lastPinchDist = useRef<number | null>(null);
+  const centered = useRef(false);
+
+  // Edge visibility
+  const [edges, setEdges] = useState({ top: false, bottom: false, left: false, right: false });
 
   const { data: me } = useGetMe();
   const { data: families, isLoading: loadingFamilies } = useListFamilies();
@@ -539,7 +415,6 @@ export default function Tree() {
     activeFamilyId || 0,
     { query: { enabled: !!activeFamilyId, queryKey: ["members", activeFamilyId] } },
   );
-
   const { data: relationships = [], isLoading: loadingRels } = useListRelationships(
     activeFamilyId || 0,
     { query: { enabled: !!activeFamilyId, queryKey: ["relationships", activeFamilyId] } },
@@ -551,19 +426,162 @@ export default function Tree() {
   );
 
   const layout = useMemo(() => {
-    if (!meMember || members.length === 0) return null;
+    if (!meMember || !members.length) return null;
     return buildLayout(meMember.id, members, relationships);
   }, [meMember, members, relationships]);
 
-  const nodeMap = useMemo(() => {
-    if (!layout) return new Map<number, LayoutNode>();
-    return new Map(layout.nodes.map((n) => [n.member.id, n]));
-  }, [layout]);
+  const nodeMap = useMemo(
+    () => new Map(layout?.nodes.map((n) => [n.member.id, n]) ?? []),
+    [layout],
+  );
 
-  // ── Loading ──────────────────────────────────────────────────────────────
+  const meNode = layout?.nodes.find((n) => n.isMe);
+
+  // ── Center ME on initial load ─────────────────────────────────────────────
+  const centerOnMe = useCallback(() => {
+    if (!meNode || !containerRef.current) return;
+    const { clientWidth: W, clientHeight: H } = containerRef.current;
+    setPan({
+      x: W / 2 - meNode.x * scale,
+      y: H / 2 - meNode.y * scale,
+    });
+  }, [meNode, scale]);
+
+  useEffect(() => {
+    if (meNode && containerRef.current && !centered.current) {
+      centered.current = true;
+      const { clientWidth: W, clientHeight: H } = containerRef.current;
+      const s = 1;
+      setScale(s);
+      setPan({ x: W / 2 - meNode.x * s, y: H / 2 - meNode.y * s });
+    }
+  }, [meNode]);
+
+  // ── Check edges ────────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!layout || !containerRef.current) return;
+    const { clientWidth: W, clientHeight: H } = containerRef.current;
+    const THRESHOLD = 60;
+    // Tree bounds in screen coords
+    const treeLeft = pan.x;
+    const treeTop = pan.y;
+    const treeRight = pan.x + layout.treeW * scale;
+    const treeBottom = pan.y + layout.treeH * scale;
+
+    setEdges({
+      top: treeTop > THRESHOLD,
+      bottom: treeBottom < H - THRESHOLD,
+      left: treeLeft > THRESHOLD,
+      right: treeRight < W - THRESHOLD,
+    });
+  }, [pan, scale, layout]);
+
+  // ── Mouse events ───────────────────────────────────────────────────────────
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    // Ignore clicks on foreignObject children (member cards)
+    if ((e.target as HTMLElement).closest?.("foreignObject")) return;
+    isPanning.current = true;
+    lastMouse.current = { x: e.clientX, y: e.clientY };
+    e.preventDefault();
+  }, []);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isPanning.current) return;
+    const dx = e.clientX - lastMouse.current.x;
+    const dy = e.clientY - lastMouse.current.y;
+    lastMouse.current = { x: e.clientX, y: e.clientY };
+    setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
+  }, []);
+
+  const handleMouseUp = useCallback(() => { isPanning.current = false; }, []);
+
+  // ── Wheel zoom ─────────────────────────────────────────────────────────────
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault();
+    const rect = containerRef.current!.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const delta = e.deltaY < 0 ? 1.1 : 0.9;
+    setScale((prev) => {
+      const next = Math.max(0.25, Math.min(2.5, prev * delta));
+      setPan((p) => ({
+        x: mx - (mx - p.x) * (next / prev),
+        y: my - (my - p.y) * (next / prev),
+      }));
+      return next;
+    });
+  }, []);
+
+  // ── Touch events ───────────────────────────────────────────────────────────
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length === 1) {
+      isPanning.current = true;
+      lastMouse.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    } else if (e.touches.length === 2) {
+      isPanning.current = false;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      lastPinchDist.current = Math.hypot(dx, dy);
+    }
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    e.preventDefault();
+    if (e.touches.length === 1 && isPanning.current) {
+      const dx = e.touches[0].clientX - lastMouse.current.x;
+      const dy = e.touches[0].clientY - lastMouse.current.y;
+      lastMouse.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
+    } else if (e.touches.length === 2 && lastPinchDist.current !== null) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const delta = dist / lastPinchDist.current;
+      lastPinchDist.current = dist;
+      const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const rect = containerRef.current!.getBoundingClientRect();
+      const cmx = mx - rect.left;
+      const cmy = my - rect.top;
+      setScale((prev) => {
+        const next = Math.max(0.25, Math.min(2.5, prev * delta));
+        setPan((p) => ({
+          x: cmx - (cmx - p.x) * (next / prev),
+          y: cmy - (cmy - p.y) * (next / prev),
+        }));
+        return next;
+      });
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    isPanning.current = false;
+    lastPinchDist.current = null;
+  }, []);
+
+  const zoomIn = () => {
+    const W = containerRef.current?.clientWidth ?? 0;
+    const H = containerRef.current?.clientHeight ?? 0;
+    setScale((prev) => {
+      const next = Math.min(2.5, prev * 1.2);
+      setPan((p) => ({ x: W / 2 - (W / 2 - p.x) * (next / prev), y: H / 2 - (H / 2 - p.y) * (next / prev) }));
+      return next;
+    });
+  };
+  const zoomOut = () => {
+    const W = containerRef.current?.clientWidth ?? 0;
+    const H = containerRef.current?.clientHeight ?? 0;
+    setScale((prev) => {
+      const next = Math.max(0.25, prev / 1.2);
+      setPan((p) => ({ x: W / 2 - (W / 2 - p.x) * (next / prev), y: H / 2 - (H / 2 - p.y) * (next / prev) }));
+      return next;
+    });
+  };
+
+  // ── Loading ────────────────────────────────────────────────────────────────
   if (loadingFamilies || loadingMembers || loadingRels) {
     return (
-      <div className="h-full flex items-center justify-center">
+      <div className="h-full flex items-center justify-center bg-[#F5EFE6]">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
           <p className="text-muted-foreground font-serif text-sm">Unfolding the tree…</p>
@@ -579,98 +597,81 @@ export default function Tree() {
         <p className="text-muted-foreground mb-8 text-sm">
           Create your family space to begin preserving stories and memories.
         </p>
-        <button
-          onClick={() => setLocation("/setup")}
-          className="bg-primary text-primary-foreground px-8 py-3 rounded-xl font-medium hover:bg-primary/90 transition-colors"
-        >
+        <button onClick={() => setLocation("/setup")}
+          className="bg-primary text-primary-foreground px-8 py-3 rounded-xl font-medium hover:bg-primary/90 transition-colors">
           Create Family
         </button>
       </div>
     );
   }
 
-  const meNode = layout?.nodes.find((n) => n.isMe);
-
-  // ── Render ───────────────────────────────────────────────────────────────
+  // ── Canvas render ──────────────────────────────────────────────────────────
   return (
-    <div className="relative w-full h-full flex flex-col bg-[#F8F4EF]">
+    <div className="relative w-full h-full flex flex-col bg-[#F5EFE6]">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 bg-[#F8F4EF]/90 backdrop-blur-sm border-b border-border/30 flex-shrink-0">
-        <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-[#F5EFE6]/95 backdrop-blur-sm border-b border-border/25 flex-shrink-0 z-10">
+        <p className="text-xs text-muted-foreground/70 uppercase tracking-widest font-medium">
           {families?.[0]?.name}
         </p>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Heart className="w-3 h-3 text-rose-300 fill-rose-200" />
-            <span>Spouse</span>
-            <span className="ml-2 w-3 h-px bg-muted-foreground/40 inline-block" />
-            <span className="ml-1">Parent</span>
+          <div className="hidden sm:flex items-center gap-2 text-[11px] text-muted-foreground/60">
+            <span className="inline-flex items-center gap-1">
+              <Heart className="w-2.5 h-2.5 text-rose-300 fill-rose-200" /> Spouse
+            </span>
+            <span className="w-px h-3 bg-border/40" />
+            <span>Parent / child</span>
           </div>
-          <button
-            onClick={() => setLocation("/settings")}
-            className="p-1.5 rounded-lg hover:bg-black/5 text-muted-foreground"
-          >
+          <button onClick={() => setLocation("/settings")}
+            className="p-1.5 rounded-lg hover:bg-black/5 text-muted-foreground transition-colors">
             <Settings className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Scrollable canvas */}
-      <div className="flex-1 overflow-auto">
+      {/* Pan/zoom canvas */}
+      <div
+        ref={containerRef}
+        className="flex-1 relative overflow-hidden"
+        style={{ cursor: isPanning.current ? "grabbing" : "grab" }}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        onWheel={handleWheel}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
+        {/* Background dots */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }}>
+          <defs>
+            <pattern id="bg-dots" x={pan.x % 28} y={pan.y % 28} width="28" height="28" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="#C8B89A" opacity="0.22" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#bg-dots)" />
+        </svg>
+
+        {/* Tree canvas — transformed */}
         {layout && (
-          <div style={{ position: "relative", minWidth: layout.totalW, minHeight: layout.totalH }}>
-            {/* ME tooltip */}
-            {meNode && showTooltip && (
-              <div
-                className="absolute z-10 bg-white rounded-2xl shadow-lg border border-border/40 px-4 py-3 w-44"
-                style={{ left: meNode.x + NODE_R + 14, top: meNode.y - 20 }}
-              >
-                <button
-                  onClick={() => setShowTooltip(false)}
-                  className="absolute top-2 right-2.5 text-muted-foreground/40 hover:text-muted-foreground text-sm leading-none"
-                >
-                  ×
-                </button>
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-300" />
-                  <span className="text-xs font-medium">This is you.</span>
-                </div>
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  Your perspective.
-                  <br />
-                  Your memories.
-                </p>
-              </div>
-            )}
-
+          <div
+            style={{
+              position: "absolute",
+              transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
+              transformOrigin: "0 0",
+              willChange: "transform",
+            }}
+          >
             <svg
-              width={layout.totalW}
-              height={layout.totalH}
-              style={{ position: "absolute", top: 0, left: 0 }}
+              width={layout.treeW}
+              height={layout.treeH}
+              style={{ display: "block", overflow: "visible" }}
             >
-              {/* Background texture */}
-              <defs>
-                <pattern id="dots" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
-                  <circle cx="3" cy="3" r="1" fill="#C9B99A" opacity="0.2" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#dots)" />
-
-              {/* Generation labels */}
-              <GenerationLabels
-                genMap={new Map(layout.nodes.map((n) => [n.member.id, n.gen]))}
-                maxGen={Math.max(...layout.nodes.map((n) => n.gen))}
-              />
-
-              {/* Connection lines */}
+              <GenLabels nodes={layout.nodes} maxGen={layout.maxGen} />
               <TreeEdges edges={layout.edges} nodeMap={nodeMap} />
-
-              {/* Spouse hearts */}
-              <SpouseHearts edges={layout.edges} nodeMap={nodeMap} />
-
-              {/* Member cards */}
+              <SpouseLines edges={layout.edges} nodeMap={nodeMap} />
               {layout.nodes.map((node) => (
-                <MemberCard
+                <MemberNode
                   key={node.member.id}
                   node={node}
                   onClick={() => setLocation(`/people/${node.member.id}`)}
@@ -680,9 +681,28 @@ export default function Tree() {
           </div>
         )}
 
-        {!layout && members.length > 0 && (
-          <div className="flex items-center justify-center h-full">
-            <p className="text-sm text-muted-foreground">Could not find your profile in the tree.</p>
+        {/* "No more records" edge indicators */}
+        <EdgeIndicator side="top" visible={edges.top} />
+        <EdgeIndicator side="bottom" visible={edges.bottom} />
+        <EdgeIndicator side="left" visible={edges.left} />
+        <EdgeIndicator side="right" visible={edges.right} />
+
+        {/* Zoom controls */}
+        <ZoomControls
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onCenter={centerOnMe}
+          scale={scale}
+        />
+
+        {/* Hint pill (fades after first interaction) */}
+        {meNode && (
+          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none">
+            <div className="bg-white/70 backdrop-blur-sm border border-border/30 rounded-full px-3 py-1.5 shadow-sm">
+              <p className="text-[10px] text-muted-foreground/60 whitespace-nowrap">
+                Drag to pan · Pinch or scroll to zoom
+              </p>
+            </div>
           </div>
         )}
       </div>
