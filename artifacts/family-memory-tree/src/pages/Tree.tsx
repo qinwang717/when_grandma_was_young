@@ -319,6 +319,36 @@ function SpouseLines({ edges, nodeMap }: { edges: LayoutEdge[]; nodeMap: Map<num
 }
 
 // ── Relationship label ────────────────────────────────────────────────────────
+function getRelationTitle(
+  node: LayoutNode,
+  perspectiveId: number,
+  nodeMap: Map<number, LayoutNode>,
+  rels: Rel[],
+): { title: string; nickname?: string } {
+  const { member } = node;
+  const nickname = member.nickname ?? undefined;
+  if (member.id === perspectiveId) return { title: "You", nickname };
+  const gen = node.gen;
+  const isSpouse = rels.some(
+    (r) => r.type === "spouse" &&
+      ((r.fromMemberId === member.id && r.toMemberId === perspectiveId) ||
+       (r.fromMemberId === perspectiveId && r.toMemberId === member.id)),
+  );
+  let title: string;
+  if (isSpouse) title = "Spouse";
+  else if (gen === 1) title = "Parent";
+  else if (gen === 2) title = "Grandparent";
+  else if (gen === 3) title = "Great-grandparent";
+  else if (gen > 3) title = `Gr×${gen - 1} grandparent`;
+  else if (gen === -1) title = "Child";
+  else if (gen === -2) title = "Grandchild";
+  else if (gen === -3) title = "Great-grandchild";
+  else if (gen < -3) title = `Gr×${Math.abs(gen) - 1} grandchild`;
+  else title = "Relative";
+  return { title, nickname };
+}
+
+// Convenience wrapper for the profile card (returns a plain string)
 function getRelationLabel(
   memberId: number,
   perspectiveId: number,
@@ -327,23 +357,9 @@ function getRelationLabel(
 ): string {
   if (memberId === perspectiveId) return "Viewing";
   const node = nodeMap.get(memberId);
-  const gen = node?.gen;
-  if (gen === undefined) return "";
-  const isSpouse = rels.some(
-    (r) => r.type === "spouse" &&
-      ((r.fromMemberId === memberId && r.toMemberId === perspectiveId) ||
-       (r.fromMemberId === perspectiveId && r.toMemberId === memberId)),
-  );
-  if (isSpouse) return "Spouse";
-  if (gen === 1) return "Parent";
-  if (gen === 2) return "Grandparent";
-  if (gen === 3) return "Great-grandparent";
-  if (gen > 3) return `Ancestor (${gen}×)`;
-  if (gen === -1) return "Child";
-  if (gen === -2) return "Grandchild";
-  if (gen === -3) return "Great-grandchild";
-  if (gen < -3) return `Descendant (${Math.abs(gen)}×)`;
-  return "Same generation";
+  if (!node) return "";
+  const { title } = getRelationTitle(node, perspectiveId, nodeMap, rels);
+  return title;
 }
 
 // ── Member profile card ───────────────────────────────────────────────────────
@@ -459,21 +475,64 @@ function MemberProfileCard({
 }
 
 // ── Member node ────────────────────────────────────────────────────────────────
+const LABEL_H = 36; // px reserved above avatar for the relationship pill
+
 function MemberNode({
-  node, isSelf, isSelected, onClick,
-}: { node: LayoutNode; isSelf: boolean; isSelected: boolean; onClick: () => void }) {
+  node, isSelf, isSelected, onClick, perspectiveId, nodeMap, rels, scale,
+}: {
+  node: LayoutNode;
+  isSelf: boolean;
+  isSelected: boolean;
+  onClick: () => void;
+  perspectiveId: number;
+  nodeMap: Map<number, LayoutNode>;
+  rels: Rel[];
+  scale: number;
+}) {
   const { member, isMe } = node;
   const dead = !!member.deathDate;
   const size = isMe ? NODE_R * 2 + 10 : NODE_R * 2;
   const fw = size + 20;
-  const fh = size + 52;
+  const fh = size + 52 + LABEL_H;
+
+  const relInfo = !isMe ? getRelationTitle(node, perspectiveId, nodeMap, rels) : null;
+
+  // Primary label fades in between scale 0.6–0.85; nickname fades in between 1.0–1.3
+  const labelOpacity = Math.min(1, Math.max(0, (scale - 0.6) / 0.25));
+  const nicknameOpacity = relInfo?.nickname
+    ? Math.min(1, Math.max(0, (scale - 1.0) / 0.3))
+    : 0;
+
   return (
-    <foreignObject x={node.x - fw / 2} y={node.y - NODE_R - 4} width={fw} height={fh}>
+    <foreignObject x={node.x - fw / 2} y={node.y - NODE_R - 4 - LABEL_H} width={fw} height={fh}>
       <div
         onClick={onClick}
         className="flex flex-col items-center cursor-pointer group select-none"
         style={{ width: fw }}
       >
+        {/* ── Relationship label pill ── */}
+        <div
+          className="h-[36px] flex flex-col items-center justify-end gap-[3px] pb-[5px]"
+          style={{ opacity: isMe ? 0 : labelOpacity, transition: "opacity 0.15s" }}
+        >
+          {relInfo && (
+            <>
+              <span className="text-[9px] font-semibold text-[#7A5C38] bg-[#F5ECD8] border border-[#D4C4A8]/70 px-[6px] py-[2px] rounded-full shadow-sm whitespace-nowrap leading-none tracking-wide">
+                {relInfo.title}
+              </span>
+              {relInfo.nickname && (
+                <span
+                  className="text-[8px] text-[#A08060] italic whitespace-nowrap leading-none"
+                  style={{ opacity: nicknameOpacity, transition: "opacity 0.2s" }}
+                >
+                  {relInfo.nickname}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* ── Avatar ── */}
         <div className="relative">
           <Avatar
             style={{ width: size, height: size }}
@@ -514,6 +573,8 @@ function MemberNode({
             </span>
           )}
         </div>
+
+        {/* ── Name + years ── */}
         <div className="text-center mt-3.5 px-1">
           <div
             className={`text-[11px] font-medium leading-tight transition-colors ${
@@ -960,6 +1021,10 @@ export default function Tree() {
                   isSelf={node.member.id === myMember?.id}
                   isSelected={node.member.id === (focusedNode?.member.id ?? selectedMemberId)}
                   onClick={() => setSelectedMemberId(node.member.id)}
+                  perspectiveId={activePerspectiveId ?? -1}
+                  nodeMap={nodeMap}
+                  rels={relationships}
+                  scale={scale}
                 />
               ))}
             </svg>
