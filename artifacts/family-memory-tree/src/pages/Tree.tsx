@@ -489,24 +489,15 @@ function MemberProfileCard({
         <div className="mx-4" style={{ height: 1, background: "rgba(196,174,136,0.4)" }} />
 
         {/* ── Info rows ─────────────────────────────────────────────────────── */}
-        <div className="px-4 py-3 space-y-2.5">
+        <div className="px-4 py-2.5 space-y-1.5">
           {infoRows.map((row, i) => (
-            <div key={i} className="flex items-start gap-3">
-              {/* Number badge */}
-              <span
-                className="flex-shrink-0 w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-bold mt-[1px]"
-                style={{ background: "#E8DDD0", color: "#8B6340" }}
-              >
-                {i + 1}
+            <div key={i} className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-[10px] uppercase tracking-[0.1em] flex-shrink-0" style={{ color: "#B5A080" }}>
+                {row.label}:
               </span>
-              <div className="flex-1 min-w-0">
-                <div className="text-[9px] uppercase tracking-[0.12em] mb-0.5" style={{ color: "#B5A080" }}>
-                  {row.label}
-                </div>
-                <div className="text-[13px] font-medium leading-snug" style={{ color: "#2D1A08" }}>
-                  {row.value}
-                </div>
-              </div>
+              <span className="text-[13px] font-medium leading-snug truncate" style={{ color: "#2D1A08" }}>
+                {row.value}
+              </span>
             </div>
           ))}
         </div>
