@@ -588,9 +588,6 @@ function MemberNode({
           >
             {fullName(member)}
           </div>
-          {formatYears(member) && (
-            <div className="text-[9px] text-muted-foreground mt-0.5">{formatYears(member)}</div>
-          )}
         </div>
       </div>
     </foreignObject>
