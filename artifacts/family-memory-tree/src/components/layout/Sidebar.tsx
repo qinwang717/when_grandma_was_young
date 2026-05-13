@@ -1,13 +1,12 @@
-import { Home, Users, BookOpen, Search as SearchIcon, Image as ImageIcon, Settings, UserPlus } from "lucide-react";
+import { GitFork, Users, BookOpen, Search as SearchIcon, Settings, UserPlus } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { UserButton, useUser } from "@clerk/react";
 
 const MAIN_NAV = [
-  { href: "/tree", icon: Home, label: "Family Tree" },
+  { href: "/tree", icon: GitFork, label: "Family Tree" },
   { href: "/people", icon: Users, label: "People" },
   { href: "/memories", icon: BookOpen, label: "Memories" },
-  { href: "/suggestions", icon: ImageIcon, label: "Photo Suggestions" },
   { href: "/search", icon: SearchIcon, label: "Search" },
 ];
 
