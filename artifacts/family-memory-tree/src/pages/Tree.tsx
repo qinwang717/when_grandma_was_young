@@ -97,7 +97,13 @@ function buildLayout(perspectiveId: number, selfId: number, members: Member[], r
   const colMap = new Map<number, number>();
   colMap.set(perspectiveId, ME_COL);
 
-  // Perspective member's children
+  // Place perspective node's spouse immediately next to them
+  const perspSpouseId = spouseOf(perspectiveId);
+  if (perspSpouseId && genMap.has(perspSpouseId)) {
+    colMap.set(perspSpouseId, ME_COL + 1);
+  }
+
+  // Perspective member's children (via couple)
   const perspChildren = coupleChildren(perspectiveId).filter((id) => genMap.has(id))
     .sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)));
   perspChildren.forEach((cid, i) => {
@@ -109,8 +115,8 @@ function buildLayout(perspectiveId: number, selfId: number, members: Member[], r
     .sort((a, b) => bYear(byId.get(a)) - bYear(byId.get(b)));
   const fatherId = perspParents[0];
   const motherId = perspParents[1];
-  if (fatherId) colMap.set(fatherId, ME_COL - 1);
-  if (motherId) colMap.set(motherId, ME_COL + 1);
+  if (fatherId && !colMap.has(fatherId)) colMap.set(fatherId, ME_COL - 1);
+  if (motherId && !colMap.has(motherId)) colMap.set(motherId, ME_COL + 2);
 
   // Paternal uncles — youngest closest to father
   if (fatherId) {
@@ -142,8 +148,26 @@ function buildLayout(perspectiveId: number, selfId: number, members: Member[], r
     });
   }
 
-  // Grandparents and above: midpoint of their children
-  for (let gen = 2; gen <= maxGen; gen++) {
+  // ── Collision-free helpers ───────────────────────────────────────────────
+  // Returns the lowest number ≥ start that is NOT already a raw column value.
+  // Raw cols can be fractional (e.g. 1.5), so we step by 1 each time.
+  const freeRaw = (start: number): number => {
+    const used = new Set(colMap.values());
+    let c = start;
+    while (used.has(c)) c += 1;
+    return c;
+  };
+  // Find a free pair (leftRaw, leftRaw+1) starting search from `ideal`.
+  const freePair = (ideal: number): [number, number] => {
+    const used = new Set(colMap.values());
+    let left = ideal;
+    while (used.has(left) || used.has(left + 1)) left += 1;
+    return [left, left + 1];
+  };
+
+  // Ancestors at gen ≥ 1: position above their placed children.
+  // Iterate from gen=1 so in-law parents are caught before pass 1.
+  for (let gen = 1; gen <= maxGen; gen++) {
     const genMembers = members.filter((m) => genMap.get(m.id) === gen && !colMap.has(m.id));
     for (const m of genMembers) {
       if (colMap.has(m.id)) continue;
@@ -152,19 +176,45 @@ function buildLayout(perspectiveId: number, selfId: number, members: Member[], r
       const midX = kids.reduce((s, k) => s + colMap.get(k)!, 0) / kids.length;
       const sp = spouseOf(m.id);
       if (sp && !colMap.has(sp)) {
-        colMap.set(m.id, midX - 0.5);
-        colMap.set(sp, midX + 0.5);
-      } else if (!colMap.has(m.id)) {
-        colMap.set(m.id, midX);
+        // Place couple at the first collision-free pair near midX - 0.5
+        const [l, r] = freePair(midX - 0.5);
+        colMap.set(m.id, l);
+        colMap.set(sp, r);
+      } else if (sp && colMap.has(sp)) {
+        // Spouse is already placed — put this member next to them
+        colMap.set(m.id, freeRaw(colMap.get(sp)! + 1));
+      } else {
+        // No spouse — nearest free slot to midX
+        colMap.set(m.id, freeRaw(midX));
       }
     }
   }
 
-  // Fallback for any unplaced
-  for (const [id] of genMap.entries()) {
-    if (!colMap.has(id)) {
+  // Pass 1: place remaining members whose spouse is now placed (next free col beside them)
+  let anyPlaced = true;
+  while (anyPlaced) {
+    anyPlaced = false;
+    for (const [id] of genMap.entries()) {
+      if (colMap.has(id)) continue;
       const sp = spouseOf(id);
-      colMap.set(id, sp && colMap.has(sp) ? colMap.get(sp)! + 1 : ME_COL);
+      if (sp && colMap.has(sp)) {
+        colMap.set(id, freeRaw(colMap.get(sp)! + 1));
+        anyPlaced = true;
+      }
+    }
+  }
+
+  // Pass 2: any truly isolated members → far right, placed as couples where possible
+  for (const [id] of genMap.entries()) {
+    if (colMap.has(id)) continue;
+    const sp = spouseOf(id);
+    const rightmost = Math.max(...colMap.values(), ME_COL);
+    if (sp && !colMap.has(sp)) {
+      const [l, r] = freePair(rightmost + 1);
+      colMap.set(id, l);
+      colMap.set(sp, r);
+    } else {
+      colMap.set(id, freeRaw(rightmost + 1));
     }
   }
 
