@@ -426,8 +426,12 @@ function MemberProfileCard({
       className="absolute left-0 right-0 bottom-0 z-30 transition-transform duration-300 ease-out"
       style={{ transform: show ? "translateY(0)" : "translateY(115%)", pointerEvents: show ? "auto" : "none" }}
     >
-      {/* Card */}
-      <div className="mx-2 mb-2 rounded-3xl overflow-hidden shadow-2xl" style={{ background: "rgba(250,245,236,0.72)", backdropFilter: "blur(20px) saturate(1.4)", WebkitBackdropFilter: "blur(20px) saturate(1.4)", border: "1px solid rgba(196,174,136,0.45)" }}>
+      {/* Card — frosted-glass bg in a separate layer so backdrop-filter isn't broken by overflow:hidden */}
+      <div className="mx-2 mb-2 relative shadow-2xl rounded-3xl">
+        {/* Frosted glass background layer (no overflow:hidden so blur works) */}
+        <div className="absolute inset-0 rounded-3xl pointer-events-none" style={{ background: "rgba(250,245,236,0.55)", backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", border: "1px solid rgba(196,174,136,0.45)" }} />
+        {/* Content layer with overflow:hidden for child border-radius clipping */}
+        <div className="relative rounded-3xl overflow-hidden">
 
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1">
@@ -543,7 +547,8 @@ function MemberProfileCard({
           </button>
         </div>
 
-      </div>
+        </div>{/* end content layer */}
+      </div>{/* end outer card */}
     </div>
   );
 }
