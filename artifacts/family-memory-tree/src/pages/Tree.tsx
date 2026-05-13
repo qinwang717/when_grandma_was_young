@@ -8,6 +8,7 @@ import {
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft, X } from "lucide-react";
+import { useTreeNav } from "@/lib/tree-nav-context";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Member = {
@@ -672,6 +673,7 @@ function ZoomControls({
 export default function Tree() {
   const [, setLocation] = useLocation();
   const containerRef = useRef<HTMLDivElement>(null);
+  const { setDrifted, refocusCallback } = useTreeNav();
 
   // Pan/zoom
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -818,6 +820,13 @@ export default function Tree() {
     animRaf.current = requestAnimationFrame(tick);
   }, []); // deps via refs — stable reference
 
+  // Register the refocus callback so MobileNav can re-center on the perspective owner
+  useEffect(() => {
+    if (!perspectiveNode) return;
+    refocusCallback.current = () => { zoomToNode(perspectiveNode); };
+    return () => { refocusCallback.current = null; };
+  }, [perspectiveNode, zoomToNode, refocusCallback]);
+
   useEffect(() => {
     if (!perspectiveNode || !containerRef.current) return;
     if (hasCentered.current === activePerspectiveId) return; // already centered for this person
@@ -869,8 +878,9 @@ export default function Tree() {
     isPanning.current = true;
     lastMouse.current = { x: e.clientX, y: e.clientY };
     lastMoveTime.current = performance.now();
+    setDrifted(true);
     e.preventDefault();
-  }, []);
+  }, [setDrifted]);
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (!isPanning.current) return;
     const now = performance.now();
@@ -912,6 +922,7 @@ export default function Tree() {
       isPanning.current = true;
       lastMouse.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
       lastMoveTime.current = performance.now();
+      setDrifted(true);
     } else if (e.touches.length === 2) {
       isPanning.current = false;
       const dx = e.touches[0].clientX - e.touches[1].clientX;
