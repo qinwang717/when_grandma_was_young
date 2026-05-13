@@ -647,6 +647,9 @@ export default function Tree() {
   // Tapped member for ring highlight
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
 
+  // When the user dismisses the card, suppress it for that member until zoom drops or focus shifts
+  const [dismissedMemberId, setDismissedMemberId] = useState<number | null>(null);
+
   // Once myMember loads, set initial perspective
   useEffect(() => {
     if (myMember && perspectiveMemberId === null) {
@@ -673,7 +676,7 @@ export default function Tree() {
   // Auto-detect which node is closest to the viewport center when zoomed in.
   // The card shows for this node — no tap required.
   const FOCUS_CENTER_PX = 110; // max screen-pixel distance from center to trigger card
-  const focusedNode = useMemo(() => {
+  const focusedNode = useMemo<LayoutNode | null>(() => {
     if (scale < FOCUS_ZOOM_LEVEL || !layout) return null;
     const W = containerRef.current?.clientWidth ?? 0;
     const H = containerRef.current?.clientHeight ?? 0;
@@ -686,8 +689,16 @@ export default function Tree() {
       const dist = Math.hypot(screenX - W / 2, screenY - H / 2);
       if (dist < bestDist) { bestDist = dist; best = node; }
     }
+    // If the closest node was dismissed, suppress the card for it.
+    // But if a *different* node is now closest, clear the dismissal automatically.
+    if (best && best.member.id === dismissedMemberId) return null;
     return best;
-  }, [layout, scale, pan]);
+  }, [layout, scale, pan, dismissedMemberId]);
+
+  // Clear dismissal when the user zooms back out, so the card can reappear next time they zoom in
+  useEffect(() => {
+    if (scale < FOCUS_ZOOM_LEVEL) setDismissedMemberId(null);
+  }, [scale]);
 
   // ── Center on perspective node whenever it changes ─────────────────────────
   const doCenterOn = useCallback((node: LayoutNode, currentScale: number) => {
@@ -983,7 +994,7 @@ export default function Tree() {
             nodeMap={nodeMap}
             rels={relationships}
             show={!!focusedNode}
-            onDismiss={() => { setSelectedMemberId(null); }}
+            onDismiss={() => { if (focusedNode) setDismissedMemberId(focusedNode.member.id); }}
             onSwitchPerspective={switchPerspective}
             onViewProfile={(id) => setLocation(`/people/${id}`)}
           />
