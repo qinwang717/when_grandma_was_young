@@ -5,7 +5,7 @@ import {
   useListRelationships,
   useGetMe,
   useListMemberMemories,
-} from "@workspace/api-client-react";
+} from "@/lib/local-hooks";
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft, X } from "lucide-react";

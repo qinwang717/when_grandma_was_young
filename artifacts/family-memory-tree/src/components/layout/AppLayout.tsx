@@ -5,9 +5,10 @@ import { TreeNavProvider } from "@/lib/tree-nav-context";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const isAuthPage = location.startsWith("/sign-in") || location.startsWith("/sign-up") || location === "/";
+  // Setup is a full-screen standalone flow; hide nav chrome
+  const isStandalonePage = location === "/setup";
 
-  if (isAuthPage) {
+  if (isStandalonePage) {
     return <>{children}</>;
   }
 

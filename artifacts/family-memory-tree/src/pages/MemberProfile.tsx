@@ -1,5 +1,5 @@
 import { useRoute, Link } from "wouter";
-import { useGetFamilyMember, useListFamilies, useListMemberMemories } from "@workspace/api-client-react";
+import { useGetFamilyMember, useListFamilies, useListMemberMemories } from "@/lib/local-hooks";
 import { ArrowLeft, MapPin, Calendar, Briefcase, BookOpen } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";

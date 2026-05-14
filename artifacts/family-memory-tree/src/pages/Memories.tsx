@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useListFamilies, useListMemories } from "@workspace/api-client-react";
+import { useListFamilies, useListMemories } from "@/lib/local-hooks";
 import { Link } from "wouter";
 import { Plus, Image as ImageIcon, BookOpen, Mic, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";

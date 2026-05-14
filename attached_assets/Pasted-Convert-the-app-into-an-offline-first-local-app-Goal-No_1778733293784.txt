@@ -1,0 +1,76 @@
+Convert the app into an offline-first local app.
+
+Goal:
+- No login required.
+- No account system.
+- No cloud dependency for MVP.
+- All family data is stored locally on the user’s device.
+
+Remove / bypass:
+- Clerk authentication
+- sign-in page
+- sign-up page
+- protected route requirements
+- user session checks
+- redirect-to-login behaviour
+- any frontend logic that blocks access when logged out
+
+App launch behaviour:
+- When the app opens, go directly to the main family tree screen.
+- If no local family data exists, show a simple local onboarding / “Create your family archive” screen.
+- Do not show any login UI.
+
+Local data storage:
+- Store all app data locally using IndexedDB.
+- Use a clean local persistence layer, for example:
+  - `localForage`
+  - Dexie
+  - or existing IndexedDB wrapper if already installed
+- Do not rely on server APIs for reading/writing family data.
+
+Data to store locally:
+- family members
+- relationships
+- photos / portrait references
+- memories
+- perspective settings
+- app preferences
+- current selected family archive
+
+Create a local data service:
+- `localFamilyStore`
+- handles create/read/update/delete for family members, relationships, memories, and settings
+- keeps the UI code separate from storage implementation
+
+Migration:
+- If the app currently fetches family data from API routes, replace those calls with local storage calls.
+- If mock/sample data exists, seed it into local storage on first launch.
+- Add a clear TODO for future encrypted sync, but do not implement sync now.
+
+Routing:
+- Make the family tree route publicly accessible.
+- Remove auth guards from routes.
+- Remove redirects to `/sign-in`.
+- Make `/` or the base route open the main app directly.
+
+Offline behaviour:
+- App should work without internet after loading.
+- Add basic offline-friendly error handling.
+- Avoid network calls unless loading remote assets that already exist.
+- Prefer local assets for mock portraits/placeholders.
+
+Technical requirements:
+- Keep existing UI and family tree interactions.
+- Keep the current visual design.
+- Do not redesign the app.
+- Only change auth/data architecture.
+- Remove unused auth imports/components if safe.
+- If full removal is risky, isolate auth code and disable it cleanly.
+- Add comments where old cloud/auth logic was removed.
+
+Expected result:
+- User opens the app.
+- No login page appears.
+- Main family tree loads immediately.
+- Family archive data persists after refresh.
+- App can be used as a private offline family memory archive.

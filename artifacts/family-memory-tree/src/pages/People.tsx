@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useListFamilies, useListFamilyMembers } from "@workspace/api-client-react";
+import { useListFamilies, useListFamilyMembers } from "@/lib/local-hooks";
 import { Link } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
