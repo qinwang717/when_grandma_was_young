@@ -5,6 +5,7 @@ import {
   useListRelationships,
   useCreateFamilyMember,
   useCreateRelationship,
+  useCreateMemory,
   useGetMe,
   useListMemberMemories,
 } from "@/lib/local-hooks";
@@ -12,9 +13,7 @@ import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft, X, UserPlus } from "lucide-react";
 import { useTreeNav } from "@/lib/tree-nav-context";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AddMemberFlow, type FamilyMemberDraft } from "@/components/family/AddMemberFlow";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Member = {
@@ -33,13 +32,7 @@ type Member = {
   linkedUserId?: number | null;
 };
 type Rel = { id: number; fromMemberId: number; toMemberId: number; type: string };
-type NewMemberRelation = "parent" | "child" | "spouse";
-type NewMemberForm = {
-  firstName: string;
-  lastName: string;
-  nickname: string;
-  relation: NewMemberRelation;
-};
+type RelationshipKind = "parent" | "child" | "spouse" | "other";
 interface LayoutNode {
   member: Member;
   col: number;
@@ -573,129 +566,6 @@ function MemberProfileCard({
 }
 
 
-// ── Add member modal ──────────────────────────────────────────────────────────
-function AddMemberModal({
-  anchorMember,
-  form,
-  isSaving,
-  onChange,
-  onCancel,
-  onSubmit,
-}: {
-  anchorMember: Member | null;
-  form: NewMemberForm;
-  isSaving: boolean;
-  onChange: (patch: Partial<NewMemberForm>) => void;
-  onCancel: () => void;
-  onSubmit: () => void;
-}) {
-  if (!anchorMember) return null;
-  const anchorName = fullName(anchorMember) || "this member";
-  const canSubmit = form.firstName.trim().length > 0 || form.lastName.trim().length > 0;
-
-  return (
-    <div
-      data-tree-ui="true"
-      className="absolute inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2D1A08]/30 backdrop-blur-[2px] px-3 pb-3 sm:p-6"
-      onMouseDown={(e) => e.stopPropagation()}
-      onMouseMove={(e) => e.stopPropagation()}
-      onMouseUp={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      onWheel={(e) => e.stopPropagation()}
-      onTouchStart={(e) => e.stopPropagation()}
-      onTouchMove={(e) => e.stopPropagation()}
-      onTouchEnd={(e) => e.stopPropagation()}
-    >
-      <div className="w-full max-w-md rounded-3xl border border-[#D4C4A8]/60 bg-[#FDFAF5]/95 shadow-2xl overflow-hidden">
-        <div className="px-5 pt-5 pb-3 border-b border-[#D4C4A8]/35">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#B5A080]">Add family member</p>
-              <h2 className="font-serif text-xl font-bold text-[#2D1A08] mt-1">Related to {anchorName}</h2>
-            </div>
-            <button
-              onClick={onCancel}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#9B8B7A] hover:bg-[#E8DDD0]/60 transition-colors"
-              aria-label="Close add member form"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        <div className="px-5 py-5 space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="new-member-relation" className="text-[#6B4020]">Relationship</Label>
-            <Select value={form.relation} onValueChange={(value) => onChange({ relation: value as NewMemberRelation })}>
-              <SelectTrigger id="new-member-relation" className="rounded-2xl bg-white/70 border-[#D4C4A8]/70">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="parent">Parent of {anchorMember.firstName}</SelectItem>
-                <SelectItem value="child">Child of {anchorMember.firstName}</SelectItem>
-                <SelectItem value="spouse">Spouse / Partner of {anchorMember.firstName}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="new-member-first-name" className="text-[#6B4020]">First name</Label>
-              <Input
-                id="new-member-first-name"
-                value={form.firstName}
-                onChange={(e) => onChange({ firstName: e.target.value })}
-                placeholder="First"
-                className="rounded-2xl bg-white/70 border-[#D4C4A8]/70"
-                autoFocus
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="new-member-last-name" className="text-[#6B4020]">Last name</Label>
-              <Input
-                id="new-member-last-name"
-                value={form.lastName}
-                onChange={(e) => onChange({ lastName: e.target.value })}
-                placeholder="Last"
-                className="rounded-2xl bg-white/70 border-[#D4C4A8]/70"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="new-member-known-as" className="text-[#6B4020]">Known as / nickname</Label>
-            <Input
-              id="new-member-known-as"
-              value={form.nickname}
-              onChange={(e) => onChange({ nickname: e.target.value })}
-              placeholder="Optional"
-              className="rounded-2xl bg-white/70 border-[#D4C4A8]/70"
-            />
-          </div>
-        </div>
-
-        <div className="px-5 pb-5 flex gap-2.5">
-          <button
-            onClick={onCancel}
-            className="flex-1 py-3 rounded-2xl font-medium text-[13px] active:opacity-80 transition-opacity"
-            style={{ border: "1.5px solid #D4C4A8", color: "#4A2E0E", background: "rgba(255,255,255,0.55)" }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onSubmit}
-            disabled={!canSubmit || isSaving}
-            className="flex-1 py-3 rounded-2xl font-semibold text-[13px] active:opacity-80 transition-opacity disabled:opacity-45"
-            style={{ background: "#C95C3F", color: "#FFF8F0" }}
-          >
-            {isSaving ? "Adding…" : "Add"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ── Member node ────────────────────────────────────────────────────────────────
 const LABEL_H = 36; // px reserved above avatar for the relationship pill
 
@@ -802,7 +672,7 @@ function MemberNode({
               e.stopPropagation();
               onAddMember();
             }}
-            className="absolute -right-12 top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-full bg-[#FDFAF5]/95 border border-[#D4C4A8]/70 px-2.5 py-1.5 text-[10px] font-bold text-[#C95C3F] shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all hover:scale-105 active:scale-95"
+            className="absolute -right-14 top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-full bg-[#FDFAF5]/95 border border-[#D4C4A8]/70 px-3 py-2 text-[10px] font-bold text-[#C95C3F] shadow-md transition-transform active:scale-95"
             aria-label={`Add member related to ${fullName(member)}`}
           >
             <UserPlus className="w-3 h-3" />
@@ -944,7 +814,8 @@ export default function Tree() {
   );
   const createMember = useCreateFamilyMember();
   const createRelationship = useCreateRelationship();
-  const isAddingMember = createMember.isPending || createRelationship.isPending;
+  const createMemory = useCreateMemory();
+  const isAddingMember = createMember.isPending || createRelationship.isPending || createMemory.isPending;
 
   const myMember = useMemo(
     () => members.find((m) => m.linkedUserId === me?.id),
@@ -959,12 +830,7 @@ export default function Tree() {
 
   // Member creation from a node
   const [addAnchorId, setAddAnchorId] = useState<number | null>(null);
-  const [newMemberForm, setNewMemberForm] = useState<NewMemberForm>({
-    firstName: "",
-    lastName: "",
-    nickname: "",
-    relation: "child",
-  });
+  const [pendingFocusMemberId, setPendingFocusMemberId] = useState<number | null>(null);
 
   // Once myMember loads, set initial perspective
   useEffect(() => {
@@ -1057,6 +923,15 @@ export default function Tree() {
 
     animRaf.current = requestAnimationFrame(tick);
   }, []); // deps via refs — stable reference
+
+  useEffect(() => {
+    if (!pendingFocusMemberId) return;
+    const node = nodeMap.get(pendingFocusMemberId);
+    if (!node) return;
+    // TODO: Replace with a dedicated tree focus API if this page later exposes one.
+    zoomToNode(node);
+    setPendingFocusMemberId(null);
+  }, [pendingFocusMemberId, nodeMap, zoomToNode]);
 
   // Register the refocus callback so MobileNav can re-center on the perspective owner
   useEffect(() => {
@@ -1245,47 +1120,124 @@ export default function Tree() {
   const openAddMember = useCallback((memberId: number) => {
     setSelectedMemberId(memberId);
     setAddAnchorId(memberId);
-    setNewMemberForm({ firstName: "", lastName: "", nickname: "", relation: "child" });
   }, []);
 
   const closeAddMember = useCallback(() => {
     setAddAnchorId(null);
   }, []);
 
-  const submitAddMember = useCallback(async () => {
+  const relationToTreeKind = (relationship?: string): RelationshipKind => {
+    const value = relationship?.toLowerCase() ?? "";
+    if (["biological mother", "biological father", "mother", "father", "step mother", "step father", "grandmother", "grandfather"].includes(value)) {
+      return "parent";
+    }
+    if (value === "child") return "child";
+    if (value === "partner / spouse") return "spouse";
+    return "other";
+  };
+
+  const splitOfficialName = (officialName?: string, knownAs?: string) => {
+    const source = officialName?.trim() || knownAs?.trim() || "";
+    const parts = source.split(/\s+/).filter(Boolean);
+    if (parts.length <= 1) return { firstName: source, lastName: "" };
+    return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
+  };
+
+  const compactLines = (lines: Array<string | undefined>) =>
+    lines.map((line) => line?.trim()).filter((line): line is string => !!line);
+
+  const submitAddMember = useCallback(async (draft: FamilyMemberDraft) => {
     if (!activeFamilyId || !addAnchorId) return;
-    const firstName = newMemberForm.firstName.trim();
-    const lastName = newMemberForm.lastName.trim();
-    const nickname = newMemberForm.nickname.trim();
-    if (!firstName && !lastName) return;
+    const officialName = draft.officialName?.trim();
+    const knownAs = draft.knownAs?.trim();
+    if (!officialName && !knownAs) return;
+
+    const { firstName, lastName } = splitOfficialName(officialName, knownAs);
+    const bioLines = compactLines([
+      draft.longerMemoryText,
+      draft.sharedMemory ? `Shared memory: ${draft.sharedMemory}` : undefined,
+      draft.relationshipNotes ? `Relationship notes: ${draft.relationshipNotes}` : undefined,
+      draft.migrationRoute ? `Migration route / lived places: ${draft.migrationRoute}` : undefined,
+      draft.importantLifeEra ? `Important life era: ${draft.importantLifeEra}` : undefined,
+    ]);
 
     const created = await createMember.mutateAsync({
       familyId: activeFamilyId,
       data: {
         firstName,
         lastName,
-        nickname: nickname || null,
+        nickname: knownAs || draft.povSpecificNickname || null,
+        profilePhotoUrl: draft.photoUrl?.trim() || null,
+        birthday: draft.solarBirthday || null,
+        lunarBirthday: draft.lunarBirthday || null,
+        deathDate: draft.deathDate || null,
+        hometown: draft.hometown || draft.placeOfBirth || null,
+        currentLocation: draft.placeOfResidency || null,
+        occupation: draft.occupation || null,
+        languages: draft.languages?.join(", ") || null,
+        bio: bioLines.length ? bioLines.join("\n\n") : null,
+        relationToCurrentPOV: draft.relationToCurrentPOV || null,
+        relationToSelectedMember: draft.relationToSelectedMember || null,
+        selectedExistingMemberId: addAnchorId,
+        genderIdentity: draft.genderIdentity || null,
+        alternativeNames: draft.alternativeNames ?? [],
+        placeOfBirth: draft.placeOfBirth || null,
+        placeOfResidency: draft.placeOfResidency || null,
+        migrationRoute: draft.migrationRoute || null,
+        education: draft.education || null,
+        importantLifeEra: draft.importantLifeEra || null,
+        povSpecificNickname: draft.povSpecificNickname || null,
+        familyTitle: draft.familyTitle || null,
+        relationshipNotes: draft.relationshipNotes || null,
+        archiveTags: draft.archiveTags ?? [],
+        isPrivateSensitive: !!draft.isPrivateSensitive,
       },
     });
 
-    const relationshipData = (() => {
-      if (newMemberForm.relation === "parent") {
-        return { fromMemberId: created.id, toMemberId: addAnchorId, type: "parent" };
-      }
-      if (newMemberForm.relation === "child") {
-        return { fromMemberId: addAnchorId, toMemberId: created.id, type: "parent" };
-      }
-      return { fromMemberId: addAnchorId, toMemberId: created.id, type: "spouse" };
-    })();
+    const relationshipKind = relationToTreeKind(draft.relationToSelectedMember);
+    if (relationshipKind !== "other") {
+      const relationshipData = (() => {
+        if (relationshipKind === "parent") {
+          return { fromMemberId: created.id, toMemberId: addAnchorId, type: "parent" };
+        }
+        if (relationshipKind === "child") {
+          return { fromMemberId: addAnchorId, toMemberId: created.id, type: "parent" };
+        }
+        return { fromMemberId: addAnchorId, toMemberId: created.id, type: "spouse" };
+      })();
 
-    await createRelationship.mutateAsync({
-      familyId: activeFamilyId,
-      data: relationshipData,
-    });
+      await createRelationship.mutateAsync({
+        familyId: activeFamilyId,
+        data: relationshipData,
+      });
+    }
+
+    const memoryContent = compactLines([
+      draft.memoryLine,
+      draft.longerMemoryText,
+      draft.sharedMemory,
+    ]).join("\n\n");
+    
+    if (memoryContent) {
+      await createMemory.mutateAsync({
+        familyId: activeFamilyId,
+        data: {
+          title: `Memory of ${firstName || knownAs}`,
+          content: memoryContent,
+          type: "story",
+          visibility: draft.isPrivateSensitive ? "private" : "family",
+          source: "unsure",
+          confidence: "unsure",
+          relatedMemberIds: [created.id],
+          tags: draft.archiveTags ?? [],
+        },
+      });
+    }
 
     setAddAnchorId(null);
     setSelectedMemberId(created.id);
-  }, [activeFamilyId, addAnchorId, newMemberForm, createMember, createRelationship]);
+    setPendingFocusMemberId(created.id);
+  }, [activeFamilyId, addAnchorId, createMember, createRelationship, createMemory]);
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loadingFamilies || loadingMembers || loadingRels) {
@@ -1433,14 +1385,13 @@ export default function Tree() {
           </div>
         )}
 
-        {/* Add member modal */}
-        <AddMemberModal
+        {/* Progressive add member flow */}
+        <AddMemberFlow
           anchorMember={(members as Member[]).find((m) => m.id === addAnchorId) ?? null}
-          form={newMemberForm}
+          perspectiveMemberName={perspectiveMember ? fullName(perspectiveMember) : undefined}
           isSaving={isAddingMember}
-          onChange={(patch) => setNewMemberForm((prev) => ({ ...prev, ...patch }))}
           onCancel={closeAddMember}
-          onSubmit={submitAddMember}
+          onSave={submitAddMember}
         />
 
         {/* Member profile card — slides up on node tap/click */}

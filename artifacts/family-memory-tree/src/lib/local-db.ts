@@ -28,6 +28,21 @@ export interface LocalFamilyMember {
   bio?: string | null;
   profilePhotoUrl?: string | null;
   linkedUserId?: number | null;
+  relationToCurrentPOV?: string | null;
+  relationToSelectedMember?: string | null;
+  selectedExistingMemberId?: number | null;
+  genderIdentity?: string | null;
+  alternativeNames?: string[];
+  placeOfBirth?: string | null;
+  placeOfResidency?: string | null;
+  migrationRoute?: string | null;
+  education?: string | null;
+  importantLifeEra?: string | null;
+  povSpecificNickname?: string | null;
+  familyTitle?: string | null;
+  relationshipNotes?: string | null;
+  archiveTags?: string[];
+  isPrivateSensitive?: boolean;
   birthdayApproximate?: boolean;
   deathDateApproximate?: boolean;
 }
