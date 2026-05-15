@@ -84,7 +84,7 @@ export default function MemoryNew() {
       });
       setLocation("/memories");
     } catch (error) {
-      console.error("Failed to create memory", error);
+      console.error("创建记忆失败", error);
     } finally {
       setIsSubmitting(false);
     }
@@ -99,7 +99,7 @@ export default function MemoryNew() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
-          <h1 className="text-xl font-serif font-bold">New Memory</h1>
+          <h1 className="text-xl font-serif font-bold">新记忆</h1>
         </div>
         <Button onClick={handleSubmit} disabled={isSubmitting || !title}>
           {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -110,10 +110,10 @@ export default function MemoryNew() {
       <div className="max-w-2xl mx-auto p-6 space-y-8">
         {/* Media Upload */}
         <div>
-          <label className="block text-sm font-medium mb-2">Photo or Media</label>
+          <label className="block text-sm font-medium mb-2">照片或媒体</label>
           {previewUrl ? (
             <div className="relative w-full h-64 rounded-xl overflow-hidden bg-muted">
-              <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
+              <img src={previewUrl} alt="预览" className="w-full h-full object-cover" />
               <Button
                 variant="secondary"
                 size="sm"
@@ -130,7 +130,7 @@ export default function MemoryNew() {
             <label className="flex flex-col items-center justify-center w-full h-40 bg-card border-2 border-dashed border-border rounded-xl cursor-pointer hover:bg-muted/50 transition-colors">
               <ImageIcon className="w-8 h-8 text-muted-foreground mb-2" />
               <span className="text-sm text-muted-foreground font-medium">
-                Click to upload photo
+                点击上传照片
               </span>
               <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
             </label>
@@ -139,20 +139,20 @@ export default function MemoryNew() {
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Title *</label>
+            <label className="block text-sm font-medium mb-1">标题 *</label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Grandma's Secret Recipe"
+              placeholder="例如：外婆的秘密菜谱"
               className="text-lg bg-card"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Story or Details</label>
+            <label className="block text-sm font-medium mb-1">故事或细节</label>
             <Textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Write the memory here..."
+              placeholder="在这里写下这段记忆……"
               className="min-h-[150px] bg-card resize-y"
             />
           </div>
@@ -160,22 +160,22 @@ export default function MemoryNew() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-medium mb-1">Type</label>
+            <label className="block text-sm font-medium mb-1">类型</label>
             <Select value={type} onValueChange={setType}>
               <SelectTrigger className="bg-card">
-                <SelectValue placeholder="Select type" />
+                <SelectValue placeholder="选择类型" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="story">Story</SelectItem>
-                <SelectItem value="fact">Fact</SelectItem>
-                <SelectItem value="quote">Quote</SelectItem>
-                <SelectItem value="photo">Photo</SelectItem>
+                <SelectItem value="story">故事</SelectItem>
+                <SelectItem value="fact">事实</SelectItem>
+                <SelectItem value="quote">一句话</SelectItem>
+                <SelectItem value="photo">照片</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Date</label>
+            <label className="block text-sm font-medium mb-1">日期</label>
             <Input
               type="date"
               value={date}
@@ -185,25 +185,25 @@ export default function MemoryNew() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Source</label>
+            <label className="block text-sm font-medium mb-1">来源</label>
             <Select value={source} onValueChange={setSource}>
               <SelectTrigger className="bg-card">
-                <SelectValue placeholder="Source" />
+                <SelectValue placeholder="来源" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="first_hand">I experienced it</SelectItem>
-                <SelectItem value="heard_from">I heard it from someone</SelectItem>
-                <SelectItem value="unsure">I'm unsure</SelectItem>
+                <SelectItem value="first_hand">我亲身经历过</SelectItem>
+                <SelectItem value="heard_from">我听别人说的</SelectItem>
+                <SelectItem value="unsure">我不确定</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Location</label>
+            <label className="block text-sm font-medium mb-1">地点</label>
             <Input
               value={locationStr}
               onChange={(e) => setLocationStr(e.target.value)}
-              placeholder="e.g. Paris, France"
+              placeholder="例如：巴黎，法国"
               className="bg-card"
             />
           </div>
@@ -211,7 +211,7 @@ export default function MemoryNew() {
 
         {members.length > 0 && (
           <div>
-            <label className="block text-sm font-medium mb-3">Who is this about?</label>
+            <label className="block text-sm font-medium mb-3">这段记忆和谁有关？</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-60 overflow-y-auto p-2 bg-card border border-border rounded-xl">
               {members.map((member) => (
                 <div

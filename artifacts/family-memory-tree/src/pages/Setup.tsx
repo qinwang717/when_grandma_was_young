@@ -22,8 +22,8 @@ export default function Setup() {
     setIsSubmitting(true);
     try {
       const familyId = (await db.families.add({
-        name: familyName.trim() || "My Family Archive",
-        description: "Our shared family history and memories.",
+        name: familyName.trim() || "我的家庭档案",
+        description: "我们共同的家庭历史和记忆。",
         createdAt: new Date().toISOString(),
       } as Omit<LocalFamily, "id">)) as number;
 
@@ -38,7 +38,7 @@ export default function Setup() {
 
       setLocation("/tree");
     } catch (error) {
-      console.error("Failed to setup family archive:", error);
+      console.error("创建家庭档案失败：", error);
     } finally {
       setIsSubmitting(false);
     }
@@ -55,18 +55,18 @@ export default function Setup() {
               <TreePine className="w-8 h-8" />
             </div>
             <div className="text-center space-y-2">
-              <h1 className="text-2xl font-serif font-bold text-foreground">Plant Your Tree</h1>
+              <h1 className="text-2xl font-serif font-bold text-foreground">种下你的家族树</h1>
               <p className="text-muted-foreground text-sm">
-                Every family archive needs a name. What should we call yours?
+                每一个家庭档案都需要一个名字。你想叫它什么？
               </p>
             </div>
             <div className="space-y-4 pt-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Archive Name</label>
+                <label className="text-sm font-medium">档案名称</label>
                 <Input
                   value={familyName}
                   onChange={(e) => setFamilyName(e.target.value)}
-                  placeholder="e.g. The Smith Family Archive"
+                  placeholder="例如：王家的家庭档案"
                   className="bg-background text-lg py-6"
                   onKeyDown={(e) => e.key === "Enter" && familyName.trim() && setStep(2)}
                   autoFocus
@@ -77,7 +77,7 @@ export default function Setup() {
                 disabled={!familyName.trim()}
                 className="w-full py-6 text-lg rounded-xl flex items-center gap-2 group"
               >
-                Continue
+                继续
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Button>
             </div>
@@ -88,28 +88,28 @@ export default function Setup() {
               <Leaf className="w-8 h-8" />
             </div>
             <div className="text-center space-y-2">
-              <h1 className="text-2xl font-serif font-bold text-foreground">Add Yourself</h1>
+              <h1 className="text-2xl font-serif font-bold text-foreground">添加你自己</h1>
               <p className="text-muted-foreground text-sm">
-                You are the first leaf on this branch. Let's add your details.
+                你是这根枝条上的第一片叶子。先添加你的基本信息。
               </p>
             </div>
             <div className="space-y-4 pt-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">First Name</label>
+                <label className="text-sm font-medium">名</label>
                 <Input
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="First name"
+                  placeholder="名"
                   className="bg-background"
                   autoFocus
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Last Name</label>
+                <label className="text-sm font-medium">姓</label>
                 <Input
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  placeholder="Last name"
+                  placeholder="姓"
                   className="bg-background"
                   onKeyDown={(e) =>
                     e.key === "Enter" && firstName.trim() && lastName.trim() && handleSubmit()
@@ -122,7 +122,7 @@ export default function Setup() {
                   onClick={() => setStep(1)}
                   className="py-6 rounded-xl border-border/60"
                 >
-                  Back
+                  返回
                 </Button>
                 <Button
                   onClick={handleSubmit}
@@ -132,7 +132,7 @@ export default function Setup() {
                   {isSubmitting ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
-                    "Complete Setup"
+                    "完成设置"
                   )}
                 </Button>
               </div>

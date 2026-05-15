@@ -19,6 +19,17 @@ export default function MemberProfile() {
     query: { enabled: !!activeFamilyId && !!memberId, queryKey: ['memberMemories', activeFamilyId, memberId] }
   });
 
+  const formatMemoryType = (type: string) => {
+    switch (type) {
+      case 'photo': return '照片';
+      case 'story': return '故事';
+      case 'audio_note': return '语音';
+      case 'fact': return '事实';
+      case 'quote': return '一句话';
+      default: return type.replace('_', ' ');
+    }
+  };
+
   if (loadingMember) {
     return (
       <div className="flex justify-center items-center h-[60vh]">
@@ -28,7 +39,7 @@ export default function MemberProfile() {
   }
 
   if (!member) {
-    return <div className="p-8 text-center text-muted-foreground">Member not found</div>;
+    return <div className="p-8 text-center text-muted-foreground">没有找到这位家人</div>;
   }
 
   return (
@@ -58,17 +69,17 @@ export default function MemberProfile() {
         </div>
 
         <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/60 mb-8 space-y-4">
-          <h2 className="font-serif text-xl font-medium mb-4 border-b border-border/50 pb-2">Details</h2>
+          <h2 className="font-serif text-xl font-medium mb-4 border-b border-border/50 pb-2">基本信息</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex items-start space-x-3 text-muted-foreground">
               <Calendar className="w-5 h-5 mt-0.5 text-primary/60" />
               <div>
-                <p className="font-medium text-foreground text-sm">Dates</p>
+                <p className="font-medium text-foreground text-sm">日期</p>
                 <p className="text-sm">
-                  {member.birthday ? new Date(member.birthday).toLocaleDateString() : 'Unknown'}
+                  {member.birthday ? new Date(member.birthday).toLocaleDateString() : '未知'}
                   {" - "}
-                  {member.deathDate ? new Date(member.deathDate).toLocaleDateString() : 'Present'}
+                  {member.deathDate ? new Date(member.deathDate).toLocaleDateString() : '至今'}
                 </p>
               </div>
             </div>
@@ -77,10 +88,10 @@ export default function MemberProfile() {
               <div className="flex items-start space-x-3 text-muted-foreground">
                 <MapPin className="w-5 h-5 mt-0.5 text-primary/60" />
                 <div>
-                  <p className="font-medium text-foreground text-sm">Locations</p>
+                  <p className="font-medium text-foreground text-sm">地点</p>
                   <p className="text-sm">
-                    {member.hometown && <span>From: {member.hometown}<br/></span>}
-                    {member.currentLocation && <span>Lives: {member.currentLocation}</span>}
+                    {member.hometown && <span>出生地：{member.hometown}<br/></span>}
+                    {member.currentLocation && <span>现居：{member.currentLocation}</span>}
                   </p>
                 </div>
               </div>
@@ -90,7 +101,7 @@ export default function MemberProfile() {
               <div className="flex items-start space-x-3 text-muted-foreground">
                 <Briefcase className="w-5 h-5 mt-0.5 text-primary/60" />
                 <div>
-                  <p className="font-medium text-foreground text-sm">Occupation</p>
+                  <p className="font-medium text-foreground text-sm">职业</p>
                   <p className="text-sm">{member.occupation}</p>
                 </div>
               </div>
@@ -99,7 +110,7 @@ export default function MemberProfile() {
 
           {member.bio && (
             <div className="pt-4 mt-4 border-t border-border/50">
-              <p className="font-medium text-foreground text-sm mb-2">About</p>
+              <p className="font-medium text-foreground text-sm mb-2">简介</p>
               <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{member.bio}</p>
             </div>
           )}
@@ -108,7 +119,7 @@ export default function MemberProfile() {
         <div>
           <h2 className="text-2xl font-serif font-bold text-foreground mb-4 flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-primary" />
-            Memories ({memories.length})
+            记忆（{memories.length}）
           </h2>
           
           {loadingMemories ? (
@@ -118,7 +129,7 @@ export default function MemberProfile() {
               {memories.map(memory => (
                 <Link key={memory.id} href={`/memories/${memory.id}`}>
                   <div className="bg-card p-4 rounded-xl border border-border/50 hover:bg-muted/30 cursor-pointer shadow-sm">
-                    <div className="text-xs text-muted-foreground mb-1 capitalize">{memory.type.replace('_', ' ')} • {memory.date ? new Date(memory.date).getFullYear() : 'Unknown Date'}</div>
+                    <div className="text-xs text-muted-foreground mb-1 capitalize">{formatMemoryType(memory.type)} • {memory.date ? new Date(memory.date).getFullYear() : '未知日期'}</div>
                     <div className="font-medium text-lg font-serif mb-1">{memory.title}</div>
                     <div className="text-sm text-muted-foreground line-clamp-2">{memory.content}</div>
                   </div>
@@ -127,9 +138,9 @@ export default function MemberProfile() {
             </div>
           ) : (
             <div className="text-center py-12 bg-card/50 rounded-2xl border border-dashed border-border">
-              <p className="text-muted-foreground mb-4">No memories added for {member.firstName} yet.</p>
+              <p className="text-muted-foreground mb-4">还没有为 {member.firstName} 添加记忆。</p>
               <Link href="/memories/new">
-                <Button variant="outline">Add a Memory</Button>
+                <Button variant="outline">记录一段记忆</Button>
               </Link>
             </div>
           )}

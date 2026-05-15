@@ -9,13 +9,13 @@ export default function Landing() {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 relative overflow-hidden">
       <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-primary/5 rounded-full blur-3xl pointer-events-none" />
       <div className="max-w-md text-center space-y-6 relative z-10">
-        <h1 className="text-4xl font-serif font-bold text-foreground">Family Memory Tree</h1>
+        <h1 className="text-4xl font-serif font-bold text-foreground">外婆年轻时</h1>
         <p className="text-muted-foreground text-lg">
-          A private, intimate archive for your family's stories, photos, and memories.
+          一个私密、亲近的家庭档案，用来保存家人的故事、照片和记忆。
         </p>
         <Link href="/setup">
           <Button size="lg" className="rounded-xl px-8">
-            Get Started
+            开始记录
           </Button>
         </Link>
       </div>

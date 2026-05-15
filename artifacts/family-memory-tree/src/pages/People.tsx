@@ -21,15 +21,15 @@ export default function People() {
   return (
     <div className="p-6 md:p-10 max-w-4xl mx-auto min-h-screen">
       <div className="mb-8">
-        <h1 className="text-3xl font-serif font-bold text-foreground mb-2">Family Members</h1>
-        <p className="text-muted-foreground">The people who make up your story.</p>
+        <h1 className="text-3xl font-serif font-bold text-foreground mb-2">家人</h1>
+        <p className="text-muted-foreground">组成你故事的人。</p>
       </div>
 
       <div className="relative mb-8">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
         <Input 
           className="pl-10 bg-card border-border/60 shadow-sm rounded-xl"
-          placeholder="Search by name..." 
+          placeholder="按姓名搜索……"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -54,7 +54,7 @@ export default function People() {
                   <div className="font-medium font-serif leading-tight">{member.firstName} {member.lastName}</div>
                   {member.nickname && <div className="text-xs text-muted-foreground italic mb-1">"{member.nickname}"</div>}
                   <div className="text-xs text-muted-foreground mt-1">
-                    {member.birthday ? new Date(member.birthday).getFullYear() : "?"} - {member.deathDate ? new Date(member.deathDate).getFullYear() : "Present"}
+                    {member.birthday ? new Date(member.birthday).getFullYear() : "?"} - {member.deathDate ? new Date(member.deathDate).getFullYear() : "至今"}
                   </div>
                 </div>
               </div>
@@ -63,7 +63,7 @@ export default function People() {
           
           {filteredMembers.length === 0 && (
             <div className="col-span-full py-12 text-center text-muted-foreground">
-              No family members found.
+              没有找到家人。
             </div>
           )}
         </div>

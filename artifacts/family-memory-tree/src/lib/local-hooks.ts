@@ -132,6 +132,33 @@ export function useListRelationships(familyId: number, _options?: unknown) {
   return { data: data ?? [], isLoading: data === undefined, isError: false };
 }
 
+
+export function useCreateRelationship() {
+  const [isPending, setIsPending] = useState(false);
+  const mutateAsync = useCallback(
+    async ({
+      familyId,
+      data,
+    }: {
+      familyId: number;
+      data: Omit<LocalRelationship, "id" | "familyId">;
+    }) => {
+      setIsPending(true);
+      try {
+        const id = (await db.relationships.add({
+          familyId,
+          ...data,
+        } as Omit<LocalRelationship, "id">)) as number;
+        return { id, familyId, ...data };
+      } finally {
+        setIsPending(false);
+      }
+    },
+    [],
+  );
+  return { mutateAsync, isPending };
+}
+
 // ── useGetMe — constant local user, no auth ───────────────────────────────────
 export function useGetMe() {
   return { data: LOCAL_ME, isLoading: false, isError: false };

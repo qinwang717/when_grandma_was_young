@@ -17,15 +17,15 @@ export default function Search() {
   return (
     <div className="p-6 md:p-10 max-w-3xl mx-auto min-h-screen">
       <div className="mb-8">
-        <h1 className="text-3xl font-serif font-bold text-foreground mb-2">Search Archive</h1>
-        <p className="text-muted-foreground">Find people, stories, and facts.</p>
+        <h1 className="text-3xl font-serif font-bold text-foreground mb-2">搜索档案</h1>
+        <p className="text-muted-foreground">寻找家人、故事和事实。</p>
       </div>
 
       <div className="relative mb-10">
         <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
         <Input
           className="pl-12 py-6 bg-card border-border/60 shadow-sm rounded-xl text-lg"
-          placeholder="Search..."
+          placeholder="搜索……"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           autoFocus
@@ -56,7 +56,7 @@ export default function Search() {
                           {member.firstName} {member.lastName}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {member.hometown || "Unknown location"}
+                          {member.hometown || "未知地点"}
                         </div>
                       </div>
                     </div>
@@ -88,14 +88,14 @@ export default function Search() {
 
           {results.members.length === 0 && results.memories.length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
-              No results found for "{q}"
+              没有找到“{q}”的结果
             </div>
           )}
         </div>
       ) : (
         <div className="text-center py-12 text-muted-foreground/60 flex flex-col items-center">
           <SearchIcon className="w-12 h-12 mb-4 opacity-20" />
-          <p>Search your family's history</p>
+          <p>搜索你的家庭历史</p>
         </div>
       )}
     </div>

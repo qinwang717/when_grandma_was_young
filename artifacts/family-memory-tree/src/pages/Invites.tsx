@@ -10,11 +10,10 @@ export default function Invites() {
           <Users className="w-8 h-8 text-muted-foreground" />
         </div>
         <h1 className="text-2xl font-serif font-bold text-foreground mb-3">
-          Sharing not available
+          暂不支持分享
         </h1>
         <p className="text-muted-foreground leading-relaxed">
-          This archive lives privately on your device. Multi-device sharing and family invitations
-          are planned for a future update.
+          这个档案只保存在你的设备上。多设备分享和家庭邀请会放在之后的版本里。
         </p>
       </div>
     </div>

@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 import { useTreeNav } from "@/lib/tree-nav-context";
 
 const LEFT_RIGHT_ITEMS = [
-  { href: "/people", icon: Users, label: "People" },
-  { href: "/search", icon: SearchIcon, label: "Search" },
+  { href: "/people", icon: Users, label: "家人" },
+  { href: "/search", icon: SearchIcon, label: "搜索" },
 ];
 
 export function MobileNav() {
@@ -25,7 +25,7 @@ export function MobileNav() {
           )}>
             <Users className={cn("h-5 w-5", location.startsWith("/people") && "fill-primary/20")}
               strokeWidth={location.startsWith("/people") ? 2.5 : 2} />
-            <span className="text-[10px] font-medium">People</span>
+            <span className="text-[10px] font-medium">家人</span>
           </div>
         </Link>
 
@@ -38,7 +38,7 @@ export function MobileNav() {
             <div className="w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 bg-emerald-500 text-white shadow-emerald-300/40">
               <GitFork className="h-6 w-6" strokeWidth={2.5} />
             </div>
-            <span className="text-[10px] font-semibold tracking-wide text-emerald-600">Tree</span>
+            <span className="text-[10px] font-semibold tracking-wide text-emerald-600">家族树</span>
           </button>
         ) : (
           <Link href="/tree">
@@ -54,7 +54,7 @@ export function MobileNav() {
               <span className={cn(
                 "text-[10px] font-semibold tracking-wide",
                 isTreeActive ? "text-primary" : "text-muted-foreground"
-              )}>Tree</span>
+              )}>家族树</span>
             </div>
           </Link>
         )}
@@ -67,7 +67,7 @@ export function MobileNav() {
           )}>
             <SearchIcon className={cn("h-5 w-5", location.startsWith("/search") && "fill-primary/20")}
               strokeWidth={location.startsWith("/search") ? 2.5 : 2} />
-            <span className="text-[10px] font-medium">Search</span>
+            <span className="text-[10px] font-medium">搜索</span>
           </div>
         </Link>
 

@@ -3,13 +3,18 @@ import {
   useListFamilies,
   useListFamilyMembers,
   useListRelationships,
+  useCreateFamilyMember,
+  useCreateRelationship,
   useGetMe,
   useListMemberMemories,
 } from "@/lib/local-hooks";
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft, X } from "lucide-react";
+import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft, X, UserPlus } from "lucide-react";
 import { useTreeNav } from "@/lib/tree-nav-context";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Member = {
@@ -28,6 +33,13 @@ type Member = {
   linkedUserId?: number | null;
 };
 type Rel = { id: number; fromMemberId: number; toMemberId: number; type: string };
+type NewMemberRelation = "parent" | "child" | "spouse";
+type NewMemberForm = {
+  firstName: string;
+  lastName: string;
+  nickname: string;
+  relation: NewMemberRelation;
+};
 interface LayoutNode {
   member: Member;
   col: number;
@@ -333,7 +345,7 @@ function getRelationTitle(
 ): { title: string; nickname?: string } {
   const { member } = node;
   const nickname = member.nickname ?? undefined;
-  if (member.id === perspectiveId) return { title: "You", nickname };
+  if (member.id === perspectiveId) return { title: "你", nickname };
   const gen = node.gen;
   const isSpouse = rels.some(
     (r) => r.type === "spouse" &&
@@ -341,16 +353,16 @@ function getRelationTitle(
        (r.fromMemberId === perspectiveId && r.toMemberId === member.id)),
   );
   let title: string;
-  if (isSpouse) title = "Spouse";
-  else if (gen === 1) title = "Parent";
-  else if (gen === 2) title = "Grandparent";
-  else if (gen === 3) title = "Great-grandparent";
-  else if (gen > 3) title = `Gr×${gen - 1} grandparent`;
-  else if (gen === -1) title = "Child";
-  else if (gen === -2) title = "Grandchild";
-  else if (gen === -3) title = "Great-grandchild";
-  else if (gen < -3) title = `Gr×${Math.abs(gen) - 1} grandchild`;
-  else title = "Relative";
+  if (isSpouse) title = "伴侣";
+  else if (gen === 1) title = "父母";
+  else if (gen === 2) title = "祖辈";
+  else if (gen === 3) title = "曾祖辈";
+  else if (gen > 3) title = `上${gen - 1}代祖辈`;
+  else if (gen === -1) title = "子女";
+  else if (gen === -2) title = "孙辈";
+  else if (gen === -3) title = "曾孙辈";
+  else if (gen < -3) title = `下${Math.abs(gen) - 1}代后辈`;
+  else title = "亲属";
   return { title, nickname };
 }
 
@@ -361,7 +373,7 @@ function getRelationLabel(
   nodeMap: Map<number, LayoutNode>,
   rels: Rel[],
 ): string {
-  if (memberId === perspectiveId) return "Viewing";
+  if (memberId === perspectiveId) return "正在查看";
   const node = nodeMap.get(memberId);
   if (!node) return "";
   const { title } = getRelationTitle(node, perspectiveId, nodeMap, rels);
@@ -403,19 +415,19 @@ function MemberProfileCard({
 
   // Build info rows — only include rows with actual data
   const birthdayParts = [
-    member.lunarBirthday ? `Lunar: ${member.lunarBirthday}` : null,
-    member.birthday ? `Solar: ${member.birthday.slice(0, 10)}` : null,
+    member.lunarBirthday ? `农历：${member.lunarBirthday}` : null,
+    member.birthday ? `公历：${member.birthday.slice(0, 10)}` : null,
   ].filter(Boolean).join("  ·  ");
 
   type InfoRow = { label: string; value: string };
   const infoRows: InfoRow[] = [
-    { label: "Name (Official)", value: fullName(member) },
-    member.nickname ? { label: "Known As", value: member.nickname } : null,
-    relationLabel ? { label: "Relation", value: relationLabel } : null,
-    birthdayParts ? { label: "Birthday", value: birthdayParts } : null,
-    member.hometown ? { label: "Place of Birth", value: member.hometown } : null,
-    member.languages ? { label: "Language", value: member.languages } : null,
-    member.occupation ? { label: "Occupation", value: member.occupation } : null,
+    { label: "姓名（正式）", value: fullName(member) },
+    member.nickname ? { label: "常用称呼", value: member.nickname } : null,
+    relationLabel ? { label: "关系", value: relationLabel } : null,
+    birthdayParts ? { label: "生日", value: birthdayParts } : null,
+    member.hometown ? { label: "出生地", value: member.hometown } : null,
+    member.languages ? { label: "语言", value: member.languages } : null,
+    member.occupation ? { label: "职业", value: member.occupation } : null,
   ].filter((r): r is InfoRow => r !== null);
 
   // Pick one memory — prefer non-empty content
@@ -425,6 +437,13 @@ function MemberProfileCard({
     <div
       className="absolute left-0 right-0 bottom-0 z-30 transition-transform duration-300 ease-out"
       style={{ transform: show ? "translateY(0)" : "translateY(115%)", pointerEvents: show ? "auto" : "none" }}
+      onMouseDown={(e) => e.stopPropagation()}
+      onMouseMove={(e) => e.stopPropagation()}
+      onMouseUp={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
     >
       {/* Card — frosted-glass bg in a separate layer so backdrop-filter isn't broken by overflow:hidden */}
       <div className="mx-2 mb-2 relative shadow-2xl rounded-3xl">
@@ -441,7 +460,10 @@ function MemberProfileCard({
         {/* ── Portrait + headline ─────────────────────────────────────────── */}
         <div className="px-4 pt-2 pb-3 flex items-start gap-4 relative">
           <button
-            onClick={onDismiss}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDismiss();
+            }}
             className="absolute top-0 right-3 w-8 h-8 flex items-center justify-center rounded-full transition-colors active:bg-[#E8DDD0]/60"
             style={{ color: "#A89070" }}
           >
@@ -479,7 +501,7 @@ function MemberProfileCard({
                 className="inline-block mt-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
                 style={{ background: "#EDE4D8", color: "#6B4020" }}
               >
-                {isPerspectiveCenter ? "You" : relationLabel}
+                {isPerspectiveCenter ? "你" : relationLabel}
               </span>
             )}
           </div>
@@ -521,20 +543,26 @@ function MemberProfileCard({
         <div className="px-4 py-4 flex flex-col gap-2.5">
           {!isPerspectiveCenter && (
             <button
-              onClick={() => onSwitchPerspective(member.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSwitchPerspective(member.id);
+              }}
               className="w-full py-3 rounded-2xl font-semibold text-[13px] active:opacity-80 transition-opacity flex items-center justify-center gap-2"
               style={{ background: "#2D1A08", color: "#F5EFE6" }}
             >
               <span style={{ fontSize: 15 }}>⇄</span>
-              Change to {member.firstName}'s Perspective
+              切换到 {member.firstName} 的视角
             </button>
           )}
           <button
-            onClick={() => onViewProfile(member.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onViewProfile(member.id);
+            }}
             className="w-full py-3 rounded-2xl font-medium text-[13px] active:opacity-80 transition-opacity"
             style={{ border: "1.5px solid #D4C4A8", color: "#4A2E0E", background: "rgba(255,255,255,0.4)" }}
           >
-            See more about {member.firstName}
+            查看 {member.firstName} 的更多信息
           </button>
         </div>
 
@@ -544,16 +572,141 @@ function MemberProfileCard({
   );
 }
 
+
+// ── Add member modal ──────────────────────────────────────────────────────────
+function AddMemberModal({
+  anchorMember,
+  form,
+  isSaving,
+  onChange,
+  onCancel,
+  onSubmit,
+}: {
+  anchorMember: Member | null;
+  form: NewMemberForm;
+  isSaving: boolean;
+  onChange: (patch: Partial<NewMemberForm>) => void;
+  onCancel: () => void;
+  onSubmit: () => void;
+}) {
+  if (!anchorMember) return null;
+  const anchorName = fullName(anchorMember) || "this member";
+  const canSubmit = form.firstName.trim().length > 0 || form.lastName.trim().length > 0;
+
+  return (
+    <div
+      data-tree-ui="true"
+      className="absolute inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2D1A08]/30 backdrop-blur-[2px] px-3 pb-3 sm:p-6"
+      onMouseDown={(e) => e.stopPropagation()}
+      onMouseMove={(e) => e.stopPropagation()}
+      onMouseUp={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
+    >
+      <div className="w-full max-w-md rounded-3xl border border-[#D4C4A8]/60 bg-[#FDFAF5]/95 shadow-2xl overflow-hidden">
+        <div className="px-5 pt-5 pb-3 border-b border-[#D4C4A8]/35">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#B5A080]">Add family member</p>
+              <h2 className="font-serif text-xl font-bold text-[#2D1A08] mt-1">Related to {anchorName}</h2>
+            </div>
+            <button
+              onClick={onCancel}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[#9B8B7A] hover:bg-[#E8DDD0]/60 transition-colors"
+              aria-label="Close add member form"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-5 py-5 space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="new-member-relation" className="text-[#6B4020]">Relationship</Label>
+            <Select value={form.relation} onValueChange={(value) => onChange({ relation: value as NewMemberRelation })}>
+              <SelectTrigger id="new-member-relation" className="rounded-2xl bg-white/70 border-[#D4C4A8]/70">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="parent">Parent of {anchorMember.firstName}</SelectItem>
+                <SelectItem value="child">Child of {anchorMember.firstName}</SelectItem>
+                <SelectItem value="spouse">Spouse / Partner of {anchorMember.firstName}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="new-member-first-name" className="text-[#6B4020]">First name</Label>
+              <Input
+                id="new-member-first-name"
+                value={form.firstName}
+                onChange={(e) => onChange({ firstName: e.target.value })}
+                placeholder="First"
+                className="rounded-2xl bg-white/70 border-[#D4C4A8]/70"
+                autoFocus
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-member-last-name" className="text-[#6B4020]">Last name</Label>
+              <Input
+                id="new-member-last-name"
+                value={form.lastName}
+                onChange={(e) => onChange({ lastName: e.target.value })}
+                placeholder="Last"
+                className="rounded-2xl bg-white/70 border-[#D4C4A8]/70"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="new-member-known-as" className="text-[#6B4020]">Known as / nickname</Label>
+            <Input
+              id="new-member-known-as"
+              value={form.nickname}
+              onChange={(e) => onChange({ nickname: e.target.value })}
+              placeholder="Optional"
+              className="rounded-2xl bg-white/70 border-[#D4C4A8]/70"
+            />
+          </div>
+        </div>
+
+        <div className="px-5 pb-5 flex gap-2.5">
+          <button
+            onClick={onCancel}
+            className="flex-1 py-3 rounded-2xl font-medium text-[13px] active:opacity-80 transition-opacity"
+            style={{ border: "1.5px solid #D4C4A8", color: "#4A2E0E", background: "rgba(255,255,255,0.55)" }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onSubmit}
+            disabled={!canSubmit || isSaving}
+            className="flex-1 py-3 rounded-2xl font-semibold text-[13px] active:opacity-80 transition-opacity disabled:opacity-45"
+            style={{ background: "#C95C3F", color: "#FFF8F0" }}
+          >
+            {isSaving ? "Adding…" : "Add"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Member node ────────────────────────────────────────────────────────────────
 const LABEL_H = 36; // px reserved above avatar for the relationship pill
 
 function MemberNode({
-  node, isSelf, isSelected, onClick, perspectiveId, nodeMap, rels, scale,
+  node, isSelf, isSelected, onClick, onAddMember, perspectiveId, nodeMap, rels, scale,
 }: {
   node: LayoutNode;
   isSelf: boolean;
   isSelected: boolean;
   onClick: () => void;
+  onAddMember: () => void;
   perspectiveId: number;
   nodeMap: Map<number, LayoutNode>;
   rels: Rel[];
@@ -563,6 +716,7 @@ function MemberNode({
   const dead = !!member.deathDate;
   const size = isMe ? NODE_R * 2 + 10 : NODE_R * 2;
   const fw = size + 20;
+  const foW = fw + 96; // extra room for the hover Add button
   const fh = size + 52 + LABEL_H;
 
   const relInfo = !isMe ? getRelationTitle(node, perspectiveId, nodeMap, rels) : null;
@@ -574,11 +728,11 @@ function MemberNode({
     : 0;
 
   return (
-    <foreignObject x={node.x - fw / 2} y={node.y - NODE_R - 4 - LABEL_H} width={fw} height={fh}>
+    <foreignObject x={node.x - foW / 2} y={node.y - NODE_R - 4 - LABEL_H} width={foW} height={fh}>
       <div
         onClick={onClick}
         className="flex flex-col items-center cursor-pointer group select-none"
-        style={{ width: fw }}
+        style={{ width: fw, margin: "0 auto" }}
       >
         {/* ── Relationship label pill ── */}
         <div
@@ -642,6 +796,18 @@ function MemberNode({
               You
             </span>
           )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onAddMember();
+            }}
+            className="absolute -right-12 top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-full bg-[#FDFAF5]/95 border border-[#D4C4A8]/70 px-2.5 py-1.5 text-[10px] font-bold text-[#C95C3F] shadow-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all hover:scale-105 active:scale-95"
+            aria-label={`Add member related to ${fullName(member)}`}
+          >
+            <UserPlus className="w-3 h-3" />
+            Add
+          </button>
         </div>
 
         {/* ── Name + years ── */}
@@ -665,15 +831,15 @@ function MemberNode({
 
 // ── Generation labels ─────────────────────────────────────────────────────────
 const GEN_LABELS: Record<number, string> = {
-  3: "Great-grandparents", 2: "Grandparents", 1: "Parents",
-  0: "Their generation", "-1": "Children", "-2": "Grandchildren",
+  3: "曾祖辈", 2: "祖辈", 1: "父母",
+  0: "他们那一代", "-1": "子女", "-2": "孙辈",
 };
 function GenLabels({ nodes, maxGen }: { nodes: LayoutNode[]; maxGen: number }) {
   const gens = [...new Set(nodes.map((n) => n.gen))].sort((a, b) => b - a);
   return (
     <>
       {gens.map((gen) => {
-        const label = GEN_LABELS[gen] ?? (gen > 0 ? `Ancestors (+${gen})` : `Descendants (${Math.abs(gen)})`);
+        const label = GEN_LABELS[gen] ?? (gen > 0 ? `祖辈（+${gen}）` : `后辈（${Math.abs(gen)}）`);
         const y = (maxGen - gen) * ROW_H + PADDING - 10;
         return (
           <text key={gen} x={PADDING / 2} y={y} fontSize={9} fill="#B5A080"
@@ -701,7 +867,7 @@ function EdgeIndicator({ side, visible }: { side: EdgeSide; visible: boolean }) 
     <div className={`absolute pointer-events-none flex items-center justify-center z-20 transition-opacity duration-300 ${sideClass[side]}`}>
       <div className="bg-white/80 backdrop-blur-sm border border-border/40 shadow-sm rounded-full px-3 py-1.5">
         <p className={`text-[10px] text-muted-foreground font-medium whitespace-nowrap ${isVertical ? "[writing-mode:vertical-lr] rotate-180" : ""}`}>
-          No more records
+          没有更多记录
         </p>
       </div>
     </div>
@@ -776,6 +942,9 @@ export default function Tree() {
     activeFamilyId || 0,
     { query: { enabled: !!activeFamilyId, queryKey: ["relationships", activeFamilyId] } },
   );
+  const createMember = useCreateFamilyMember();
+  const createRelationship = useCreateRelationship();
+  const isAddingMember = createMember.isPending || createRelationship.isPending;
 
   const myMember = useMemo(
     () => members.find((m) => m.linkedUserId === me?.id),
@@ -787,6 +956,15 @@ export default function Tree() {
 
   // Tapped member for ring highlight
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
+
+  // Member creation from a node
+  const [addAnchorId, setAddAnchorId] = useState<number | null>(null);
+  const [newMemberForm, setNewMemberForm] = useState<NewMemberForm>({
+    firstName: "",
+    lastName: "",
+    nickname: "",
+    relation: "child",
+  });
 
   // Once myMember loads, set initial perspective
   useEffect(() => {
@@ -932,7 +1110,7 @@ export default function Tree() {
 
   // ── Mouse events ───────────────────────────────────────────────────────────
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest?.("foreignObject")) return;
+    if ((e.target as HTMLElement).closest?.("foreignObject, [data-tree-ui='true']")) return;
     if (momentumRaf.current) { cancelAnimationFrame(momentumRaf.current); momentumRaf.current = null; }
     velocity.current = { x: 0, y: 0 };
     isPanning.current = true;
@@ -977,6 +1155,9 @@ export default function Tree() {
 
   // ── Touch events ───────────────────────────────────────────────────────────
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if ((e.target as HTMLElement).closest?.("[data-tree-ui='true']")) return;
+
+
     if (momentumRaf.current) { cancelAnimationFrame(momentumRaf.current); momentumRaf.current = null; }
     velocity.current = { x: 0, y: 0 };
     if (e.touches.length === 1) {
@@ -1060,13 +1241,59 @@ export default function Tree() {
     setSelectedMemberId(null);
   }, [myMember]);
 
+  // ── Add member from an existing node ────────────────────────────────────────
+  const openAddMember = useCallback((memberId: number) => {
+    setSelectedMemberId(memberId);
+    setAddAnchorId(memberId);
+    setNewMemberForm({ firstName: "", lastName: "", nickname: "", relation: "child" });
+  }, []);
+
+  const closeAddMember = useCallback(() => {
+    setAddAnchorId(null);
+  }, []);
+
+  const submitAddMember = useCallback(async () => {
+    if (!activeFamilyId || !addAnchorId) return;
+    const firstName = newMemberForm.firstName.trim();
+    const lastName = newMemberForm.lastName.trim();
+    const nickname = newMemberForm.nickname.trim();
+    if (!firstName && !lastName) return;
+
+    const created = await createMember.mutateAsync({
+      familyId: activeFamilyId,
+      data: {
+        firstName,
+        lastName,
+        nickname: nickname || null,
+      },
+    });
+
+    const relationshipData = (() => {
+      if (newMemberForm.relation === "parent") {
+        return { fromMemberId: created.id, toMemberId: addAnchorId, type: "parent" };
+      }
+      if (newMemberForm.relation === "child") {
+        return { fromMemberId: addAnchorId, toMemberId: created.id, type: "parent" };
+      }
+      return { fromMemberId: addAnchorId, toMemberId: created.id, type: "spouse" };
+    })();
+
+    await createRelationship.mutateAsync({
+      familyId: activeFamilyId,
+      data: relationshipData,
+    });
+
+    setAddAnchorId(null);
+    setSelectedMemberId(created.id);
+  }, [activeFamilyId, addAnchorId, newMemberForm, createMember, createRelationship]);
+
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loadingFamilies || loadingMembers || loadingRels) {
     return (
       <div className="h-full flex items-center justify-center bg-[#F5EFE6]">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
-          <p className="text-muted-foreground font-serif text-sm">Unfolding the tree…</p>
+          <p className="text-muted-foreground font-serif text-sm">家族树展开中……</p>
         </div>
       </div>
     );
@@ -1075,13 +1302,13 @@ export default function Tree() {
   if (!families?.length) {
     return (
       <div className="p-8 max-w-md mx-auto text-center mt-20">
-        <h2 className="text-2xl font-serif font-bold mb-3">Start your family archive</h2>
+        <h2 className="text-2xl font-serif font-bold mb-3">开始你的家庭档案</h2>
         <p className="text-muted-foreground mb-8 text-sm">
-          Create your family space to begin preserving stories and memories.
+          创建一个家庭空间，开始保存故事和记忆。
         </p>
         <button onClick={() => setLocation("/setup")}
           className="bg-primary text-primary-foreground px-8 py-3 rounded-xl font-medium hover:bg-primary/90 transition-colors">
-          Create Family
+          创建家庭
         </button>
       </div>
     );
@@ -1173,6 +1400,7 @@ export default function Tree() {
                         setSelectedMemberId(node.member.id);
                         zoomToNode(node);
                       }}
+                      onAddMember={() => openAddMember(node.member.id)}
                       perspectiveId={activePerspectiveId ?? -1}
                       nodeMap={nodeMap}
                       rels={relationships}
@@ -1199,11 +1427,21 @@ export default function Tree() {
           <div className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none z-10">
             <div className="bg-[#FDFAF5]/75 backdrop-blur-sm border border-[#D4C4A8]/40 rounded-full px-3 py-1.5 shadow-sm">
               <p className="text-[10px] text-[#9B8B7A] whitespace-nowrap tracking-wide">
-                Tap a person to focus
+                点击一位家人来聚焦
               </p>
             </div>
           </div>
         )}
+
+        {/* Add member modal */}
+        <AddMemberModal
+          anchorMember={(members as Member[]).find((m) => m.id === addAnchorId) ?? null}
+          form={newMemberForm}
+          isSaving={isAddingMember}
+          onChange={(patch) => setNewMemberForm((prev) => ({ ...prev, ...patch }))}
+          onCancel={closeAddMember}
+          onSubmit={submitAddMember}
+        />
 
         {/* Member profile card — slides up on node tap/click */}
         {activePerspectiveId && (
@@ -1230,10 +1468,10 @@ export default function Tree() {
           <div className="flex items-center gap-2.5">
             <div className="hidden sm:flex items-center gap-2 text-[10px] text-[#9B8B7A]/70">
               <span className="inline-flex items-center gap-1">
-                <Heart className="w-2.5 h-2.5 text-rose-300 fill-rose-200" /> Spouse
+                <Heart className="w-2.5 h-2.5 text-rose-300 fill-rose-200" /> 伴侣
               </span>
               <span className="w-px h-3 bg-[#D4C4A8]/50" />
-              <span>Ancestor / child</span>
+              <span>祖辈 / 子女</span>
             </div>
             <button
               onClick={() => setLocation("/settings")}
@@ -1252,11 +1490,11 @@ export default function Tree() {
               className="flex items-center gap-1 text-amber-700 hover:text-amber-900 transition-colors text-[11px] font-semibold"
             >
               <ChevronLeft className="w-3 h-3" />
-              My view
+              我的视角
             </button>
             <span className="text-amber-300/80 text-xs">|</span>
             <p className="text-[11px] text-amber-700/90">
-              Viewing from <span className="font-semibold">{fullName(perspectiveMember)}'s</span> perspective
+              正在从 <span className="font-semibold">{fullName(perspectiveMember)}</span> 的视角查看
             </p>
           </div>
         )}

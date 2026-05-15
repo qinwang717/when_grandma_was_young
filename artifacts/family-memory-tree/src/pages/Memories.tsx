@@ -22,12 +22,23 @@ export default function Memories() {
     }
   };
 
+  const formatMemoryType = (type: string) => {
+    switch (type) {
+      case 'photo': return '照片';
+      case 'story': return '故事';
+      case 'audio_note': return '语音';
+      case 'fact': return '事实';
+      case 'quote': return '一句话';
+      default: return type.replace('_', ' ');
+    }
+  };
+
   return (
     <div className="p-6 md:p-10 max-w-3xl mx-auto min-h-screen relative pb-24">
       <div className="flex justify-between items-end mb-8">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-foreground mb-2">Memories</h1>
-          <p className="text-muted-foreground">Stories and moments that matter.</p>
+          <h1 className="text-3xl font-serif font-bold text-foreground mb-2">记忆</h1>
+          <p className="text-muted-foreground">那些重要的故事和时刻。</p>
         </div>
         <Link href="/memories/new">
           <Button size="icon" className="rounded-full w-12 h-12 shadow-lg hidden md:flex">
@@ -50,7 +61,7 @@ export default function Memories() {
                     <div className="bg-muted p-1.5 rounded-md text-foreground">
                       {getTypeIcon(memory.type)}
                     </div>
-                    <span className="capitalize">{memory.type.replace('_', ' ')}</span>
+                    <span className="capitalize">{formatMemoryType(memory.type)}</span>
                     <span>•</span>
                     <span>{memory.date ? new Date(memory.date).toLocaleDateString() : new Date(memory.createdAt).toLocaleDateString()}</span>
                   </div>
@@ -66,7 +77,7 @@ export default function Memories() {
 
                 {memory.mediaUrls && memory.mediaUrls.length > 0 && (
                   <div className="h-48 w-full rounded-xl overflow-hidden mb-4 bg-muted">
-                    <img src={memory.mediaUrls[0]} alt="Memory" className="w-full h-full object-cover" />
+                    <img src={memory.mediaUrls[0]} alt="记忆照片" className="w-full h-full object-cover" />
                   </div>
                 )}
 
@@ -76,7 +87,7 @@ export default function Memories() {
                       {memory.createdByName?.[0] || "?"}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-xs text-muted-foreground">Added by {memory.createdByName || "Someone"}</span>
+                  <span className="text-xs text-muted-foreground">由 {memory.createdByName || "某位家人"} 添加</span>
                 </div>
               </div>
             </Link>
@@ -87,12 +98,12 @@ export default function Memories() {
               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <BookOpen className="w-8 h-8 text-primary/60" />
               </div>
-              <h3 className="font-serif text-xl mb-2">No memories yet</h3>
+              <h3 className="font-serif text-xl mb-2">还没有记忆</h3>
               <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
-                Start building your family archive by adding your first memory. A story, a photo, or just a simple fact.
+                从第一段记忆开始建立你的家庭档案。可以是一段故事、一张照片，或者一个简单的事实。
               </p>
               <Link href="/memories/new">
-                <Button>Add First Memory</Button>
+                <Button>记录第一段记忆</Button>
               </Link>
             </div>
           )}
