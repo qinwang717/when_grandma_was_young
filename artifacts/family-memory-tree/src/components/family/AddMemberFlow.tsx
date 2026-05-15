@@ -215,7 +215,7 @@ export function AddMemberFlow({
   return (
     <div
       data-tree-ui="true"
-      className="absolute inset-0 z-50 flex items-end justify-center bg-[#2D1A08]/35 px-3 pb-3 backdrop-blur-[2px] sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-[#2D1A08]/35 px-3 py-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:px-6 sm:py-[calc(1.5rem+env(safe-area-inset-top))] sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
       onMouseDown={(event) => event.stopPropagation()}
       onMouseMove={(event) => event.stopPropagation()}
       onMouseUp={(event) => event.stopPropagation()}
@@ -225,7 +225,7 @@ export function AddMemberFlow({
       onTouchMove={(event) => event.stopPropagation()}
       onTouchEnd={(event) => event.stopPropagation()}
     >
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-hidden rounded-[2rem] border border-[#D4C4A8]/70 bg-[#FDFAF5]/95 shadow-2xl">
+      <div className="mx-auto flex max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-2xl flex-col overflow-hidden rounded-[2rem] border border-[#D4C4A8]/70 bg-[#FDFAF5]/95 shadow-2xl sm:max-h-[calc(100dvh-3rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]">
         <div className="flex items-start justify-between gap-4 border-b border-[#D4C4A8]/40 px-5 py-4">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B5A080]">
@@ -248,7 +248,7 @@ export function AddMemberFlow({
           </button>
         </div>
 
-        <div className="max-h-[calc(92vh-148px)] overflow-y-auto px-5 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] [-webkit-overflow-scrolling:touch]">
           {mode === "quick" ? (
             <div className="space-y-4">
               <div className="rounded-3xl border border-[#D4C4A8]/55 bg-white/45 p-4 shadow-sm">
