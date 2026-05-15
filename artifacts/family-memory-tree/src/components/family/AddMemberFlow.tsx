@@ -205,6 +205,8 @@ export function AddMemberFlow({
     ...draft,
     selectedExistingMemberId: String(anchorMember.id),
   };
+  const selectedRelationship = draft.relationToSelectedMember || "Child";
+  const detailsTitle = `${anchorName}'s ${selectedRelationship}`;
   const canSave = !!(draft.officialName?.trim() || draft.knownAs?.trim());
 
   const save = () => {
@@ -232,7 +234,7 @@ export function AddMemberFlow({
               {mode === "quick" ? "Quick Add Member" : "Detailed Archive Info"}
             </p>
             <h2 className="mt-1 font-serif text-xl font-bold text-[#2D1A08]">
-              Related to {anchorName}
+              {mode === "quick" ? `Related to ${anchorName}` : detailsTitle}
             </h2>
             <p className="mt-1 text-xs text-[#7A5C38]">
               Start with what you remember. One sentence is enough to begin.
@@ -329,6 +331,28 @@ export function AddMemberFlow({
             </div>
           ) : (
             <div className="space-y-4">
+              <ArchiveSection title="Relationship">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#6B4020]">Relationship to {anchorName}</Label>
+                  <Select
+                    value={selectedRelationship}
+                    onValueChange={(relationToSelectedMember) => updateDraft({ relationToSelectedMember })}
+                  >
+                    <SelectTrigger className="rounded-2xl border-[#D4C4A8]/70 bg-white/70">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RELATIONSHIP_OPTIONS.map((option) => (
+                        <SelectItem key={option} value={option}>{option}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-[#7A5C38]">
+                    This sets the archive title above and the family-tree link created when you save.
+                  </p>
+                </div>
+              </ArchiveSection>
+
               <ArchiveSection title="Identity">
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field id="details-solar-birthday" label="Solar birthday" value={draft.solarBirthday} onChange={(solarBirthday) => updateDraft({ solarBirthday })} type="date" />
