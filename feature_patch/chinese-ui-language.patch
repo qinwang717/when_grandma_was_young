@@ -1,0 +1,1083 @@
+diff --git a/artifacts/family-memory-tree/src/components/layout/MobileNav.tsx b/artifacts/family-memory-tree/src/components/layout/MobileNav.tsx
+index a54e8e0..d03b4c0 100644
+--- a/artifacts/family-memory-tree/src/components/layout/MobileNav.tsx
++++ b/artifacts/family-memory-tree/src/components/layout/MobileNav.tsx
+@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
+ import { useTreeNav } from "@/lib/tree-nav-context";
+ 
+ const LEFT_RIGHT_ITEMS = [
+-  { href: "/people", icon: Users, label: "People" },
+-  { href: "/search", icon: SearchIcon, label: "Search" },
++  { href: "/people", icon: Users, label: "家人" },
++  { href: "/search", icon: SearchIcon, label: "搜索" },
+ ];
+ 
+ export function MobileNav() {
+@@ -25,7 +25,7 @@ export function MobileNav() {
+           )}>
+             <Users className={cn("h-5 w-5", location.startsWith("/people") && "fill-primary/20")}
+               strokeWidth={location.startsWith("/people") ? 2.5 : 2} />
+-            <span className="text-[10px] font-medium">People</span>
++            <span className="text-[10px] font-medium">家人</span>
+           </div>
+         </Link>
+ 
+@@ -38,7 +38,7 @@ export function MobileNav() {
+             <div className="w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 bg-emerald-500 text-white shadow-emerald-300/40">
+               <GitFork className="h-6 w-6" strokeWidth={2.5} />
+             </div>
+-            <span className="text-[10px] font-semibold tracking-wide text-emerald-600">Tree</span>
++            <span className="text-[10px] font-semibold tracking-wide text-emerald-600">家族树</span>
+           </button>
+         ) : (
+           <Link href="/tree">
+@@ -54,7 +54,7 @@ export function MobileNav() {
+               <span className={cn(
+                 "text-[10px] font-semibold tracking-wide",
+                 isTreeActive ? "text-primary" : "text-muted-foreground"
+-              )}>Tree</span>
++              )}>家族树</span>
+             </div>
+           </Link>
+         )}
+@@ -67,7 +67,7 @@ export function MobileNav() {
+           )}>
+             <SearchIcon className={cn("h-5 w-5", location.startsWith("/search") && "fill-primary/20")}
+               strokeWidth={location.startsWith("/search") ? 2.5 : 2} />
+-            <span className="text-[10px] font-medium">Search</span>
++            <span className="text-[10px] font-medium">搜索</span>
+           </div>
+         </Link>
+ 
+diff --git a/artifacts/family-memory-tree/src/components/layout/Sidebar.tsx b/artifacts/family-memory-tree/src/components/layout/Sidebar.tsx
+index 43ae771..ffef39a 100644
+--- a/artifacts/family-memory-tree/src/components/layout/Sidebar.tsx
++++ b/artifacts/family-memory-tree/src/components/layout/Sidebar.tsx
+@@ -4,27 +4,27 @@ import { cn } from "@/lib/utils";
+ import { useListFamilies } from "@/lib/local-hooks";
+ 
+ const MAIN_NAV = [
+-  { href: "/tree", icon: GitFork, label: "Family Tree" },
+-  { href: "/people", icon: Users, label: "People" },
+-  { href: "/memories", icon: BookOpen, label: "Memories" },
+-  { href: "/search", icon: SearchIcon, label: "Search" },
++  { href: "/tree", icon: GitFork, label: "家族树" },
++  { href: "/people", icon: Users, label: "家人" },
++  { href: "/memories", icon: BookOpen, label: "记忆" },
++  { href: "/search", icon: SearchIcon, label: "搜索" },
+ ];
+ 
+ const SECONDARY_NAV = [
+-  { href: "/invites", icon: UserPlus, label: "Invites" },
+-  { href: "/settings", icon: Settings, label: "Settings" },
++  { href: "/invites", icon: UserPlus, label: "邀请" },
++  { href: "/settings", icon: Settings, label: "设置" },
+ ];
+ 
+ export function Sidebar() {
+   const [location] = useLocation();
+   const { data: families } = useListFamilies();
+-  const archiveName = families?.[0]?.name ?? "Family Archive";
++  const archiveName = families?.[0]?.name ?? "家庭档案";
+ 
+   return (
+     <aside className="hidden md:flex flex-col w-64 border-r border-border bg-card/50 h-screen sticky top-0">
+       <div className="p-6 flex items-center space-x-3">
+-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Logo" className="w-8 h-8" />
+-        <span className="font-serif text-xl font-bold text-foreground">Memory Tree</span>
++        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="标志" className="w-8 h-8" />
++        <span className="font-serif text-xl font-bold text-foreground">外婆年轻时</span>
+       </div>
+ 
+       <div className="flex-1 px-4 py-4 space-y-8 overflow-y-auto">
+@@ -55,7 +55,7 @@ export function Sidebar() {
+ 
+         <div>
+           <h4 className="px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+-            Family
++            家庭
+           </h4>
+           <nav className="space-y-1">
+             {SECONDARY_NAV.map((item) => {
+@@ -88,7 +88,7 @@ export function Sidebar() {
+           </div>
+           <div className="flex flex-col overflow-hidden">
+             <span className="text-sm font-medium leading-none truncate">{archiveName}</span>
+-            <span className="text-xs text-muted-foreground mt-1">Private archive</span>
++            <span className="text-xs text-muted-foreground mt-1">私人档案</span>
+           </div>
+         </div>
+       </div>
+diff --git a/artifacts/family-memory-tree/src/pages/Invites.tsx b/artifacts/family-memory-tree/src/pages/Invites.tsx
+index 1987bc3..e3a8c49 100644
+--- a/artifacts/family-memory-tree/src/pages/Invites.tsx
++++ b/artifacts/family-memory-tree/src/pages/Invites.tsx
+@@ -10,11 +10,10 @@ export default function Invites() {
+           <Users className="w-8 h-8 text-muted-foreground" />
+         </div>
+         <h1 className="text-2xl font-serif font-bold text-foreground mb-3">
+-          Sharing not available
++          暂不支持分享
+         </h1>
+         <p className="text-muted-foreground leading-relaxed">
+-          This archive lives privately on your device. Multi-device sharing and family invitations
+-          are planned for a future update.
++          这个档案只保存在你的设备上。多设备分享和家庭邀请会放在之后的版本里。
+         </p>
+       </div>
+     </div>
+diff --git a/artifacts/family-memory-tree/src/pages/Landing.tsx b/artifacts/family-memory-tree/src/pages/Landing.tsx
+index d5e31e3..0b6344d 100644
+--- a/artifacts/family-memory-tree/src/pages/Landing.tsx
++++ b/artifacts/family-memory-tree/src/pages/Landing.tsx
+@@ -9,13 +9,13 @@ export default function Landing() {
+     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 relative overflow-hidden">
+       <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+       <div className="max-w-md text-center space-y-6 relative z-10">
+-        <h1 className="text-4xl font-serif font-bold text-foreground">Family Memory Tree</h1>
++        <h1 className="text-4xl font-serif font-bold text-foreground">外婆年轻时</h1>
+         <p className="text-muted-foreground text-lg">
+-          A private, intimate archive for your family's stories, photos, and memories.
++          一个私密、亲近的家庭档案，用来保存家人的故事、照片和记忆。
+         </p>
+         <Link href="/setup">
+           <Button size="lg" className="rounded-xl px-8">
+-            Get Started
++            开始记录
+           </Button>
+         </Link>
+       </div>
+diff --git a/artifacts/family-memory-tree/src/pages/MemberProfile.tsx b/artifacts/family-memory-tree/src/pages/MemberProfile.tsx
+index eff99b2..5a04081 100644
+--- a/artifacts/family-memory-tree/src/pages/MemberProfile.tsx
++++ b/artifacts/family-memory-tree/src/pages/MemberProfile.tsx
+@@ -19,6 +19,17 @@ export default function MemberProfile() {
+     query: { enabled: !!activeFamilyId && !!memberId, queryKey: ['memberMemories', activeFamilyId, memberId] }
+   });
+ 
++  const formatMemoryType = (type: string) => {
++    switch (type) {
++      case 'photo': return '照片';
++      case 'story': return '故事';
++      case 'audio_note': return '语音';
++      case 'fact': return '事实';
++      case 'quote': return '一句话';
++      default: return type.replace('_', ' ');
++    }
++  };
++
+   if (loadingMember) {
+     return (
+       <div className="flex justify-center items-center h-[60vh]">
+@@ -28,7 +39,7 @@ export default function MemberProfile() {
+   }
+ 
+   if (!member) {
+-    return <div className="p-8 text-center text-muted-foreground">Member not found</div>;
++    return <div className="p-8 text-center text-muted-foreground">没有找到这位家人</div>;
+   }
+ 
+   return (
+@@ -58,17 +69,17 @@ export default function MemberProfile() {
+         </div>
+ 
+         <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/60 mb-8 space-y-4">
+-          <h2 className="font-serif text-xl font-medium mb-4 border-b border-border/50 pb-2">Details</h2>
++          <h2 className="font-serif text-xl font-medium mb-4 border-b border-border/50 pb-2">基本信息</h2>
+           
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+             <div className="flex items-start space-x-3 text-muted-foreground">
+               <Calendar className="w-5 h-5 mt-0.5 text-primary/60" />
+               <div>
+-                <p className="font-medium text-foreground text-sm">Dates</p>
++                <p className="font-medium text-foreground text-sm">日期</p>
+                 <p className="text-sm">
+-                  {member.birthday ? new Date(member.birthday).toLocaleDateString() : 'Unknown'}
++                  {member.birthday ? new Date(member.birthday).toLocaleDateString() : '未知'}
+                   {" - "}
+-                  {member.deathDate ? new Date(member.deathDate).toLocaleDateString() : 'Present'}
++                  {member.deathDate ? new Date(member.deathDate).toLocaleDateString() : '至今'}
+                 </p>
+               </div>
+             </div>
+@@ -77,10 +88,10 @@ export default function MemberProfile() {
+               <div className="flex items-start space-x-3 text-muted-foreground">
+                 <MapPin className="w-5 h-5 mt-0.5 text-primary/60" />
+                 <div>
+-                  <p className="font-medium text-foreground text-sm">Locations</p>
++                  <p className="font-medium text-foreground text-sm">地点</p>
+                   <p className="text-sm">
+-                    {member.hometown && <span>From: {member.hometown}<br/></span>}
+-                    {member.currentLocation && <span>Lives: {member.currentLocation}</span>}
++                    {member.hometown && <span>出生地：{member.hometown}<br/></span>}
++                    {member.currentLocation && <span>现居：{member.currentLocation}</span>}
+                   </p>
+                 </div>
+               </div>
+@@ -90,7 +101,7 @@ export default function MemberProfile() {
+               <div className="flex items-start space-x-3 text-muted-foreground">
+                 <Briefcase className="w-5 h-5 mt-0.5 text-primary/60" />
+                 <div>
+-                  <p className="font-medium text-foreground text-sm">Occupation</p>
++                  <p className="font-medium text-foreground text-sm">职业</p>
+                   <p className="text-sm">{member.occupation}</p>
+                 </div>
+               </div>
+@@ -99,7 +110,7 @@ export default function MemberProfile() {
+ 
+           {member.bio && (
+             <div className="pt-4 mt-4 border-t border-border/50">
+-              <p className="font-medium text-foreground text-sm mb-2">About</p>
++              <p className="font-medium text-foreground text-sm mb-2">简介</p>
+               <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{member.bio}</p>
+             </div>
+           )}
+@@ -108,7 +119,7 @@ export default function MemberProfile() {
+         <div>
+           <h2 className="text-2xl font-serif font-bold text-foreground mb-4 flex items-center gap-2">
+             <BookOpen className="w-6 h-6 text-primary" />
+-            Memories ({memories.length})
++            记忆（{memories.length}）
+           </h2>
+           
+           {loadingMemories ? (
+@@ -118,7 +129,7 @@ export default function MemberProfile() {
+               {memories.map(memory => (
+                 <Link key={memory.id} href={`/memories/${memory.id}`}>
+                   <div className="bg-card p-4 rounded-xl border border-border/50 hover:bg-muted/30 cursor-pointer shadow-sm">
+-                    <div className="text-xs text-muted-foreground mb-1 capitalize">{memory.type.replace('_', ' ')} • {memory.date ? new Date(memory.date).getFullYear() : 'Unknown Date'}</div>
++                    <div className="text-xs text-muted-foreground mb-1 capitalize">{formatMemoryType(memory.type)} • {memory.date ? new Date(memory.date).getFullYear() : '未知日期'}</div>
+                     <div className="font-medium text-lg font-serif mb-1">{memory.title}</div>
+                     <div className="text-sm text-muted-foreground line-clamp-2">{memory.content}</div>
+                   </div>
+@@ -127,9 +138,9 @@ export default function MemberProfile() {
+             </div>
+           ) : (
+             <div className="text-center py-12 bg-card/50 rounded-2xl border border-dashed border-border">
+-              <p className="text-muted-foreground mb-4">No memories added for {member.firstName} yet.</p>
++              <p className="text-muted-foreground mb-4">还没有为 {member.firstName} 添加记忆。</p>
+               <Link href="/memories/new">
+-                <Button variant="outline">Add a Memory</Button>
++                <Button variant="outline">记录一段记忆</Button>
+               </Link>
+             </div>
+           )}
+diff --git a/artifacts/family-memory-tree/src/pages/Memories.tsx b/artifacts/family-memory-tree/src/pages/Memories.tsx
+index dc4654c..85ee94e 100644
+--- a/artifacts/family-memory-tree/src/pages/Memories.tsx
++++ b/artifacts/family-memory-tree/src/pages/Memories.tsx
+@@ -22,12 +22,23 @@ export default function Memories() {
+     }
+   };
+ 
++  const formatMemoryType = (type: string) => {
++    switch (type) {
++      case 'photo': return '照片';
++      case 'story': return '故事';
++      case 'audio_note': return '语音';
++      case 'fact': return '事实';
++      case 'quote': return '一句话';
++      default: return type.replace('_', ' ');
++    }
++  };
++
+   return (
+     <div className="p-6 md:p-10 max-w-3xl mx-auto min-h-screen relative pb-24">
+       <div className="flex justify-between items-end mb-8">
+         <div>
+-          <h1 className="text-3xl font-serif font-bold text-foreground mb-2">Memories</h1>
+-          <p className="text-muted-foreground">Stories and moments that matter.</p>
++          <h1 className="text-3xl font-serif font-bold text-foreground mb-2">记忆</h1>
++          <p className="text-muted-foreground">那些重要的故事和时刻。</p>
+         </div>
+         <Link href="/memories/new">
+           <Button size="icon" className="rounded-full w-12 h-12 shadow-lg hidden md:flex">
+@@ -50,7 +61,7 @@ export default function Memories() {
+                     <div className="bg-muted p-1.5 rounded-md text-foreground">
+                       {getTypeIcon(memory.type)}
+                     </div>
+-                    <span className="capitalize">{memory.type.replace('_', ' ')}</span>
++                    <span className="capitalize">{formatMemoryType(memory.type)}</span>
+                     <span>•</span>
+                     <span>{memory.date ? new Date(memory.date).toLocaleDateString() : new Date(memory.createdAt).toLocaleDateString()}</span>
+                   </div>
+@@ -66,7 +77,7 @@ export default function Memories() {
+ 
+                 {memory.mediaUrls && memory.mediaUrls.length > 0 && (
+                   <div className="h-48 w-full rounded-xl overflow-hidden mb-4 bg-muted">
+-                    <img src={memory.mediaUrls[0]} alt="Memory" className="w-full h-full object-cover" />
++                    <img src={memory.mediaUrls[0]} alt="记忆照片" className="w-full h-full object-cover" />
+                   </div>
+                 )}
+ 
+@@ -76,7 +87,7 @@ export default function Memories() {
+                       {memory.createdByName?.[0] || "?"}
+                     </AvatarFallback>
+                   </Avatar>
+-                  <span className="text-xs text-muted-foreground">Added by {memory.createdByName || "Someone"}</span>
++                  <span className="text-xs text-muted-foreground">由 {memory.createdByName || "某位家人"} 添加</span>
+                 </div>
+               </div>
+             </Link>
+@@ -87,12 +98,12 @@ export default function Memories() {
+               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                 <BookOpen className="w-8 h-8 text-primary/60" />
+               </div>
+-              <h3 className="font-serif text-xl mb-2">No memories yet</h3>
++              <h3 className="font-serif text-xl mb-2">还没有记忆</h3>
+               <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
+-                Start building your family archive by adding your first memory. A story, a photo, or just a simple fact.
++                从第一段记忆开始建立你的家庭档案。可以是一段故事、一张照片，或者一个简单的事实。
+               </p>
+               <Link href="/memories/new">
+-                <Button>Add First Memory</Button>
++                <Button>记录第一段记忆</Button>
+               </Link>
+             </div>
+           )}
+diff --git a/artifacts/family-memory-tree/src/pages/MemoryDetail.tsx b/artifacts/family-memory-tree/src/pages/MemoryDetail.tsx
+index ea9c17e..2299357 100644
+--- a/artifacts/family-memory-tree/src/pages/MemoryDetail.tsx
++++ b/artifacts/family-memory-tree/src/pages/MemoryDetail.tsx
+@@ -12,6 +12,26 @@ export default function MemoryDetail() {
+   const { data: families } = useListFamilies();
+   const activeFamilyId = families?.[0]?.id;
+ 
++  const formatMemoryType = (type: string) => {
++    switch (type) {
++      case 'photo': return '照片';
++      case 'story': return '故事';
++      case 'audio_note': return '语音';
++      case 'fact': return '事实';
++      case 'quote': return '一句话';
++      default: return type.replace('_', ' ');
++    }
++  };
++
++  const formatSource = (source: string) => {
++    switch (source) {
++      case 'first_hand': return '亲身经历';
++      case 'heard_from': return '听别人说';
++      case 'unsure': return '不确定';
++      default: return source.replace('_', ' ');
++    }
++  };
++
+   const { data: memory, isLoading } = useGetMemory(activeFamilyId || 0, memoryId, {
+     query: { enabled: !!activeFamilyId && !!memoryId, queryKey: ['memory', activeFamilyId, memoryId] }
+   });
+@@ -29,7 +49,7 @@ export default function MemoryDetail() {
+   }
+ 
+   if (!memory) {
+-    return <div className="p-8 text-center text-muted-foreground">Memory not found</div>;
++    return <div className="p-8 text-center text-muted-foreground">没有找到这段记忆</div>;
+   }
+ 
+   const relatedMembersData = members.filter(m => memory.relatedMemberIds?.includes(m.id));
+@@ -51,14 +71,14 @@ export default function MemoryDetail() {
+         
+         {memory.mediaUrls && memory.mediaUrls.length > 0 && (
+           <div className="w-full rounded-2xl overflow-hidden mb-8 shadow-md">
+-            <img src={memory.mediaUrls[0]} alt="Memory" className="w-full h-auto max-h-[60vh] object-cover" />
++            <img src={memory.mediaUrls[0]} alt="记忆照片" className="w-full h-auto max-h-[60vh] object-cover" />
+           </div>
+         )}
+ 
+         <div className="mb-6">
+           <div className="flex flex-wrap gap-2 mb-4">
+-            <Badge variant="secondary" className="capitalize">{memory.type.replace('_', ' ')}</Badge>
+-            <Badge variant="outline" className="capitalize">{memory.source.replace('_', ' ')}</Badge>
++            <Badge variant="secondary" className="capitalize">{formatMemoryType(memory.type)}</Badge>
++            <Badge variant="outline" className="capitalize">{formatSource(memory.source)}</Badge>
+           </div>
+           <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground mb-4 leading-tight">{memory.title}</h1>
+           
+@@ -79,7 +99,7 @@ export default function MemoryDetail() {
+               <Avatar className="w-5 h-5">
+                 <AvatarFallback className="text-[8px] bg-primary/10 text-primary">{memory.createdByName?.[0]}</AvatarFallback>
+               </Avatar>
+-              Added by {memory.createdByName || 'Someone'}
++              由 {memory.createdByName || '某位家人'} 添加
+             </div>
+           </div>
+         </div>
+@@ -92,7 +112,7 @@ export default function MemoryDetail() {
+ 
+         {relatedMembersData.length > 0 && (
+           <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/60 mb-8">
+-            <h3 className="font-serif font-medium text-lg mb-4">People in this memory</h3>
++            <h3 className="font-serif font-medium text-lg mb-4">这段记忆里的人</h3>
+             <div className="flex flex-wrap gap-3">
+               {relatedMembersData.map(member => (
+                 <Link key={member.id} href={`/people/${member.id}`}>
+diff --git a/artifacts/family-memory-tree/src/pages/MemoryNew.tsx b/artifacts/family-memory-tree/src/pages/MemoryNew.tsx
+index 305d6f8..cdf7e9f 100644
+--- a/artifacts/family-memory-tree/src/pages/MemoryNew.tsx
++++ b/artifacts/family-memory-tree/src/pages/MemoryNew.tsx
+@@ -84,7 +84,7 @@ export default function MemoryNew() {
+       });
+       setLocation("/memories");
+     } catch (error) {
+-      console.error("Failed to create memory", error);
++      console.error("创建记忆失败", error);
+     } finally {
+       setIsSubmitting(false);
+     }
+@@ -99,7 +99,7 @@ export default function MemoryNew() {
+               <ArrowLeft className="w-5 h-5" />
+             </Button>
+           </Link>
+-          <h1 className="text-xl font-serif font-bold">New Memory</h1>
++          <h1 className="text-xl font-serif font-bold">新记忆</h1>
+         </div>
+         <Button onClick={handleSubmit} disabled={isSubmitting || !title}>
+           {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+@@ -110,10 +110,10 @@ export default function MemoryNew() {
+       <div className="max-w-2xl mx-auto p-6 space-y-8">
+         {/* Media Upload */}
+         <div>
+-          <label className="block text-sm font-medium mb-2">Photo or Media</label>
++          <label className="block text-sm font-medium mb-2">照片或媒体</label>
+           {previewUrl ? (
+             <div className="relative w-full h-64 rounded-xl overflow-hidden bg-muted">
+-              <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
++              <img src={previewUrl} alt="预览" className="w-full h-full object-cover" />
+               <Button
+                 variant="secondary"
+                 size="sm"
+@@ -130,7 +130,7 @@ export default function MemoryNew() {
+             <label className="flex flex-col items-center justify-center w-full h-40 bg-card border-2 border-dashed border-border rounded-xl cursor-pointer hover:bg-muted/50 transition-colors">
+               <ImageIcon className="w-8 h-8 text-muted-foreground mb-2" />
+               <span className="text-sm text-muted-foreground font-medium">
+-                Click to upload photo
++                点击上传照片
+               </span>
+               <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
+             </label>
+@@ -139,20 +139,20 @@ export default function MemoryNew() {
+ 
+         <div className="space-y-4">
+           <div>
+-            <label className="block text-sm font-medium mb-1">Title *</label>
++            <label className="block text-sm font-medium mb-1">标题 *</label>
+             <Input
+               value={title}
+               onChange={(e) => setTitle(e.target.value)}
+-              placeholder="e.g. Grandma's Secret Recipe"
++              placeholder="例如：外婆的秘密菜谱"
+               className="text-lg bg-card"
+             />
+           </div>
+           <div>
+-            <label className="block text-sm font-medium mb-1">Story or Details</label>
++            <label className="block text-sm font-medium mb-1">故事或细节</label>
+             <Textarea
+               value={content}
+               onChange={(e) => setContent(e.target.value)}
+-              placeholder="Write the memory here..."
++              placeholder="在这里写下这段记忆……"
+               className="min-h-[150px] bg-card resize-y"
+             />
+           </div>
+@@ -160,22 +160,22 @@ export default function MemoryNew() {
+ 
+         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+           <div>
+-            <label className="block text-sm font-medium mb-1">Type</label>
++            <label className="block text-sm font-medium mb-1">类型</label>
+             <Select value={type} onValueChange={setType}>
+               <SelectTrigger className="bg-card">
+-                <SelectValue placeholder="Select type" />
++                <SelectValue placeholder="选择类型" />
+               </SelectTrigger>
+               <SelectContent>
+-                <SelectItem value="story">Story</SelectItem>
+-                <SelectItem value="fact">Fact</SelectItem>
+-                <SelectItem value="quote">Quote</SelectItem>
+-                <SelectItem value="photo">Photo</SelectItem>
++                <SelectItem value="story">故事</SelectItem>
++                <SelectItem value="fact">事实</SelectItem>
++                <SelectItem value="quote">一句话</SelectItem>
++                <SelectItem value="photo">照片</SelectItem>
+               </SelectContent>
+             </Select>
+           </div>
+ 
+           <div>
+-            <label className="block text-sm font-medium mb-1">Date</label>
++            <label className="block text-sm font-medium mb-1">日期</label>
+             <Input
+               type="date"
+               value={date}
+@@ -185,25 +185,25 @@ export default function MemoryNew() {
+           </div>
+ 
+           <div>
+-            <label className="block text-sm font-medium mb-1">Source</label>
++            <label className="block text-sm font-medium mb-1">来源</label>
+             <Select value={source} onValueChange={setSource}>
+               <SelectTrigger className="bg-card">
+-                <SelectValue placeholder="Source" />
++                <SelectValue placeholder="来源" />
+               </SelectTrigger>
+               <SelectContent>
+-                <SelectItem value="first_hand">I experienced it</SelectItem>
+-                <SelectItem value="heard_from">I heard it from someone</SelectItem>
+-                <SelectItem value="unsure">I'm unsure</SelectItem>
++                <SelectItem value="first_hand">我亲身经历过</SelectItem>
++                <SelectItem value="heard_from">我听别人说的</SelectItem>
++                <SelectItem value="unsure">我不确定</SelectItem>
+               </SelectContent>
+             </Select>
+           </div>
+ 
+           <div>
+-            <label className="block text-sm font-medium mb-1">Location</label>
++            <label className="block text-sm font-medium mb-1">地点</label>
+             <Input
+               value={locationStr}
+               onChange={(e) => setLocationStr(e.target.value)}
+-              placeholder="e.g. Paris, France"
++              placeholder="例如：巴黎，法国"
+               className="bg-card"
+             />
+           </div>
+@@ -211,7 +211,7 @@ export default function MemoryNew() {
+ 
+         {members.length > 0 && (
+           <div>
+-            <label className="block text-sm font-medium mb-3">Who is this about?</label>
++            <label className="block text-sm font-medium mb-3">这段记忆和谁有关？</label>
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-60 overflow-y-auto p-2 bg-card border border-border rounded-xl">
+               {members.map((member) => (
+                 <div
+diff --git a/artifacts/family-memory-tree/src/pages/People.tsx b/artifacts/family-memory-tree/src/pages/People.tsx
+index d06e32c..b0464e4 100644
+--- a/artifacts/family-memory-tree/src/pages/People.tsx
++++ b/artifacts/family-memory-tree/src/pages/People.tsx
+@@ -21,15 +21,15 @@ export default function People() {
+   return (
+     <div className="p-6 md:p-10 max-w-4xl mx-auto min-h-screen">
+       <div className="mb-8">
+-        <h1 className="text-3xl font-serif font-bold text-foreground mb-2">Family Members</h1>
+-        <p className="text-muted-foreground">The people who make up your story.</p>
++        <h1 className="text-3xl font-serif font-bold text-foreground mb-2">家人</h1>
++        <p className="text-muted-foreground">组成你故事的人。</p>
+       </div>
+ 
+       <div className="relative mb-8">
+         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+         <Input 
+           className="pl-10 bg-card border-border/60 shadow-sm rounded-xl"
+-          placeholder="Search by name..." 
++          placeholder="按姓名搜索……"
+           value={search}
+           onChange={(e) => setSearch(e.target.value)}
+         />
+@@ -54,7 +54,7 @@ export default function People() {
+                   <div className="font-medium font-serif leading-tight">{member.firstName} {member.lastName}</div>
+                   {member.nickname && <div className="text-xs text-muted-foreground italic mb-1">"{member.nickname}"</div>}
+                   <div className="text-xs text-muted-foreground mt-1">
+-                    {member.birthday ? new Date(member.birthday).getFullYear() : "?"} - {member.deathDate ? new Date(member.deathDate).getFullYear() : "Present"}
++                    {member.birthday ? new Date(member.birthday).getFullYear() : "?"} - {member.deathDate ? new Date(member.deathDate).getFullYear() : "至今"}
+                   </div>
+                 </div>
+               </div>
+@@ -63,7 +63,7 @@ export default function People() {
+           
+           {filteredMembers.length === 0 && (
+             <div className="col-span-full py-12 text-center text-muted-foreground">
+-              No family members found.
++              没有找到家人。
+             </div>
+           )}
+         </div>
+diff --git a/artifacts/family-memory-tree/src/pages/Search.tsx b/artifacts/family-memory-tree/src/pages/Search.tsx
+index af1197a..4f9f5b1 100644
+--- a/artifacts/family-memory-tree/src/pages/Search.tsx
++++ b/artifacts/family-memory-tree/src/pages/Search.tsx
+@@ -17,15 +17,15 @@ export default function Search() {
+   return (
+     <div className="p-6 md:p-10 max-w-3xl mx-auto min-h-screen">
+       <div className="mb-8">
+-        <h1 className="text-3xl font-serif font-bold text-foreground mb-2">Search Archive</h1>
+-        <p className="text-muted-foreground">Find people, stories, and facts.</p>
++        <h1 className="text-3xl font-serif font-bold text-foreground mb-2">搜索档案</h1>
++        <p className="text-muted-foreground">寻找家人、故事和事实。</p>
+       </div>
+ 
+       <div className="relative mb-10">
+         <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+         <Input
+           className="pl-12 py-6 bg-card border-border/60 shadow-sm rounded-xl text-lg"
+-          placeholder="Search..."
++          placeholder="搜索……"
+           value={q}
+           onChange={(e) => setQ(e.target.value)}
+           autoFocus
+@@ -56,7 +56,7 @@ export default function Search() {
+                           {member.firstName} {member.lastName}
+                         </div>
+                         <div className="text-xs text-muted-foreground">
+-                          {member.hometown || "Unknown location"}
++                          {member.hometown || "未知地点"}
+                         </div>
+                       </div>
+                     </div>
+@@ -88,14 +88,14 @@ export default function Search() {
+ 
+           {results.members.length === 0 && results.memories.length === 0 && (
+             <div className="text-center py-12 text-muted-foreground">
+-              No results found for "{q}"
++              没有找到“{q}”的结果
+             </div>
+           )}
+         </div>
+       ) : (
+         <div className="text-center py-12 text-muted-foreground/60 flex flex-col items-center">
+           <SearchIcon className="w-12 h-12 mb-4 opacity-20" />
+-          <p>Search your family's history</p>
++          <p>搜索你的家庭历史</p>
+         </div>
+       )}
+     </div>
+diff --git a/artifacts/family-memory-tree/src/pages/Settings.tsx b/artifacts/family-memory-tree/src/pages/Settings.tsx
+index 4933b54..6bf07c8 100644
+--- a/artifacts/family-memory-tree/src/pages/Settings.tsx
++++ b/artifacts/family-memory-tree/src/pages/Settings.tsx
+@@ -17,26 +17,26 @@ export default function Settings() {
+     <div className="p-6 md:p-10 max-w-4xl mx-auto min-h-screen pb-24">
+       <div className="mb-8">
+         <h1 className="text-3xl font-serif font-bold text-foreground mb-2 flex items-center gap-3">
+-          <SettingsIcon className="w-8 h-8 text-primary" /> Family Settings
++          <SettingsIcon className="w-8 h-8 text-primary" /> 家庭设置
+         </h1>
+-        <p className="text-muted-foreground">Manage your local family archive.</p>
++        <p className="text-muted-foreground">管理你的本地家庭档案。</p>
+       </div>
+ 
+       <div className="grid gap-6">
+         {/* Archive info */}
+         <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/60">
+           <h2 className="text-xl font-serif font-semibold mb-4 flex items-center gap-2">
+-            <HardDrive className="w-5 h-5 text-primary" /> Archive
++            <HardDrive className="w-5 h-5 text-primary" /> 档案
+           </h2>
+           <div className="space-y-3">
+             <div>
+-              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Name</p>
++              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">名称</p>
+               <p className="font-medium">{family?.name ?? "—"}</p>
+             </div>
+             {family?.description && (
+               <div>
+                 <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
+-                  Description
++                  说明
+                 </p>
+                 <p className="text-sm text-muted-foreground">{family.description}</p>
+               </div>
+@@ -44,7 +44,7 @@ export default function Settings() {
+             {family?.createdAt && (
+               <div>
+                 <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">
+-                  Created
++                  创建时间
+                 </p>
+                 <p className="text-sm text-muted-foreground">
+                   {new Date(family.createdAt).toLocaleDateString()}
+@@ -57,13 +57,13 @@ export default function Settings() {
+         {/* Stats */}
+         <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/60">
+           <h2 className="text-xl font-serif font-semibold mb-4 flex items-center gap-2">
+-            <Database className="w-5 h-5 text-primary" /> Archive Stats
++            <Database className="w-5 h-5 text-primary" /> 档案统计
+           </h2>
+           <div className="grid grid-cols-3 gap-4">
+             {[
+-              { label: "Members", value: stats?.memberCount ?? "—" },
+-              { label: "Memories", value: stats?.memoryCount ?? "—" },
+-              { label: "Connections", value: stats?.relationshipCount ?? "—" },
++              { label: "家人", value: stats?.memberCount ?? "—" },
++              { label: "记忆", value: stats?.memoryCount ?? "—" },
++              { label: "关系", value: stats?.relationshipCount ?? "—" },
+             ].map(({ label, value }) => (
+               <div key={label} className="text-center p-4 bg-muted/50 rounded-xl">
+                 <div className="text-3xl font-bold font-serif text-foreground mb-1">{value}</div>
+@@ -75,10 +75,9 @@ export default function Settings() {
+ 
+         {/* Privacy notice */}
+         <div className="bg-primary/5 rounded-2xl p-6 border border-primary/20">
+-          <h2 className="text-base font-semibold mb-2 text-foreground">Private Local Archive</h2>
++          <h2 className="text-base font-semibold mb-2 text-foreground">私密本地档案</h2>
+           <p className="text-sm text-muted-foreground leading-relaxed">
+-            All family data is stored privately on this device using IndexedDB. No account or
+-            internet connection is required.
++            所有家庭数据都会通过 IndexedDB 私密保存在这台设备上。不需要账号，也不需要网络连接。
+             {/* TODO: Encrypted cloud sync — planned for a future release */}
+           </p>
+         </div>
+diff --git a/artifacts/family-memory-tree/src/pages/Setup.tsx b/artifacts/family-memory-tree/src/pages/Setup.tsx
+index 90aed4a..0af506d 100644
+--- a/artifacts/family-memory-tree/src/pages/Setup.tsx
++++ b/artifacts/family-memory-tree/src/pages/Setup.tsx
+@@ -22,8 +22,8 @@ export default function Setup() {
+     setIsSubmitting(true);
+     try {
+       const familyId = (await db.families.add({
+-        name: familyName.trim() || "My Family Archive",
+-        description: "Our shared family history and memories.",
++        name: familyName.trim() || "我的家庭档案",
++        description: "我们共同的家庭历史和记忆。",
+         createdAt: new Date().toISOString(),
+       } as Omit<LocalFamily, "id">)) as number;
+ 
+@@ -38,7 +38,7 @@ export default function Setup() {
+ 
+       setLocation("/tree");
+     } catch (error) {
+-      console.error("Failed to setup family archive:", error);
++      console.error("创建家庭档案失败：", error);
+     } finally {
+       setIsSubmitting(false);
+     }
+@@ -55,18 +55,18 @@ export default function Setup() {
+               <TreePine className="w-8 h-8" />
+             </div>
+             <div className="text-center space-y-2">
+-              <h1 className="text-2xl font-serif font-bold text-foreground">Plant Your Tree</h1>
++              <h1 className="text-2xl font-serif font-bold text-foreground">种下你的家族树</h1>
+               <p className="text-muted-foreground text-sm">
+-                Every family archive needs a name. What should we call yours?
++                每一个家庭档案都需要一个名字。你想叫它什么？
+               </p>
+             </div>
+             <div className="space-y-4 pt-4">
+               <div className="space-y-2">
+-                <label className="text-sm font-medium">Archive Name</label>
++                <label className="text-sm font-medium">档案名称</label>
+                 <Input
+                   value={familyName}
+                   onChange={(e) => setFamilyName(e.target.value)}
+-                  placeholder="e.g. The Smith Family Archive"
++                  placeholder="例如：王家的家庭档案"
+                   className="bg-background text-lg py-6"
+                   onKeyDown={(e) => e.key === "Enter" && familyName.trim() && setStep(2)}
+                   autoFocus
+@@ -77,7 +77,7 @@ export default function Setup() {
+                 disabled={!familyName.trim()}
+                 className="w-full py-6 text-lg rounded-xl flex items-center gap-2 group"
+               >
+-                Continue
++                继续
+                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+               </Button>
+             </div>
+@@ -88,28 +88,28 @@ export default function Setup() {
+               <Leaf className="w-8 h-8" />
+             </div>
+             <div className="text-center space-y-2">
+-              <h1 className="text-2xl font-serif font-bold text-foreground">Add Yourself</h1>
++              <h1 className="text-2xl font-serif font-bold text-foreground">添加你自己</h1>
+               <p className="text-muted-foreground text-sm">
+-                You are the first leaf on this branch. Let's add your details.
++                你是这根枝条上的第一片叶子。先添加你的基本信息。
+               </p>
+             </div>
+             <div className="space-y-4 pt-4">
+               <div className="space-y-2">
+-                <label className="text-sm font-medium">First Name</label>
++                <label className="text-sm font-medium">名</label>
+                 <Input
+                   value={firstName}
+                   onChange={(e) => setFirstName(e.target.value)}
+-                  placeholder="First name"
++                  placeholder="名"
+                   className="bg-background"
+                   autoFocus
+                 />
+               </div>
+               <div className="space-y-2">
+-                <label className="text-sm font-medium">Last Name</label>
++                <label className="text-sm font-medium">姓</label>
+                 <Input
+                   value={lastName}
+                   onChange={(e) => setLastName(e.target.value)}
+-                  placeholder="Last name"
++                  placeholder="姓"
+                   className="bg-background"
+                   onKeyDown={(e) =>
+                     e.key === "Enter" && firstName.trim() && lastName.trim() && handleSubmit()
+@@ -122,7 +122,7 @@ export default function Setup() {
+                   onClick={() => setStep(1)}
+                   className="py-6 rounded-xl border-border/60"
+                 >
+-                  Back
++                  返回
+                 </Button>
+                 <Button
+                   onClick={handleSubmit}
+@@ -132,7 +132,7 @@ export default function Setup() {
+                   {isSubmitting ? (
+                     <Loader2 className="w-5 h-5 animate-spin" />
+                   ) : (
+-                    "Complete Setup"
++                    "完成设置"
+                   )}
+                 </Button>
+               </div>
+diff --git a/artifacts/family-memory-tree/src/pages/Suggestions.tsx b/artifacts/family-memory-tree/src/pages/Suggestions.tsx
+index 3f60ae0..dffbbfe 100644
+--- a/artifacts/family-memory-tree/src/pages/Suggestions.tsx
++++ b/artifacts/family-memory-tree/src/pages/Suggestions.tsx
+@@ -6,11 +6,11 @@ export default function Suggestions() {
+     <div className="p-6 md:p-10 max-w-4xl mx-auto min-h-screen">
+       <div className="mb-8 flex justify-between items-end">
+         <div>
+-          <h1 className="text-3xl font-serif font-bold text-foreground mb-2">Photo Suggestions</h1>
+-          <p className="text-muted-foreground">Upload photos to quickly draft memories.</p>
++          <h1 className="text-3xl font-serif font-bold text-foreground mb-2">照片灵感</h1>
++          <p className="text-muted-foreground">上传照片，快速起草记忆。</p>
+         </div>
+         <Button className="gap-2">
+-          <Upload className="w-4 h-4" /> Upload
++          <Upload className="w-4 h-4" /> 上传
+         </Button>
+       </div>
+ 
+@@ -20,18 +20,18 @@ export default function Suggestions() {
+           <div key={i} className="group relative aspect-square bg-muted rounded-2xl overflow-hidden border border-border">
+             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-4 gap-2">
+               <Button size="sm" variant="secondary" className="w-full">
+-                <Plus className="w-4 h-4 mr-1" /> Draft Memory
++                <Plus className="w-4 h-4 mr-1" /> 起草记忆
+               </Button>
+             </div>
+             <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+-              <span className="text-xs uppercase tracking-wider font-medium opacity-50">Photo {i}</span>
++              <span className="text-xs uppercase tracking-wider font-medium opacity-50">照片 {i}</span>
+             </div>
+           </div>
+         ))}
+         
+         <div className="aspect-square bg-card border border-dashed border-border rounded-2xl flex flex-col items-center justify-center text-muted-foreground hover:bg-muted/50 cursor-pointer transition-colors">
+           <Upload className="w-8 h-8 mb-2 opacity-50" />
+-          <span className="text-sm font-medium">Add more</span>
++          <span className="text-sm font-medium">继续添加</span>
+         </div>
+       </div>
+     </div>
+diff --git a/artifacts/family-memory-tree/src/pages/Tree.tsx b/artifacts/family-memory-tree/src/pages/Tree.tsx
+index b45326a..cbe0ea0 100644
+--- a/artifacts/family-memory-tree/src/pages/Tree.tsx
++++ b/artifacts/family-memory-tree/src/pages/Tree.tsx
+@@ -333,7 +333,7 @@ function getRelationTitle(
+ ): { title: string; nickname?: string } {
+   const { member } = node;
+   const nickname = member.nickname ?? undefined;
+-  if (member.id === perspectiveId) return { title: "You", nickname };
++  if (member.id === perspectiveId) return { title: "你", nickname };
+   const gen = node.gen;
+   const isSpouse = rels.some(
+     (r) => r.type === "spouse" &&
+@@ -341,16 +341,16 @@ function getRelationTitle(
+        (r.fromMemberId === perspectiveId && r.toMemberId === member.id)),
+   );
+   let title: string;
+-  if (isSpouse) title = "Spouse";
+-  else if (gen === 1) title = "Parent";
+-  else if (gen === 2) title = "Grandparent";
+-  else if (gen === 3) title = "Great-grandparent";
+-  else if (gen > 3) title = `Gr×${gen - 1} grandparent`;
+-  else if (gen === -1) title = "Child";
+-  else if (gen === -2) title = "Grandchild";
+-  else if (gen === -3) title = "Great-grandchild";
+-  else if (gen < -3) title = `Gr×${Math.abs(gen) - 1} grandchild`;
+-  else title = "Relative";
++  if (isSpouse) title = "伴侣";
++  else if (gen === 1) title = "父母";
++  else if (gen === 2) title = "祖辈";
++  else if (gen === 3) title = "曾祖辈";
++  else if (gen > 3) title = `上${gen - 1}代祖辈`;
++  else if (gen === -1) title = "子女";
++  else if (gen === -2) title = "孙辈";
++  else if (gen === -3) title = "曾孙辈";
++  else if (gen < -3) title = `下${Math.abs(gen) - 1}代后辈`;
++  else title = "亲属";
+   return { title, nickname };
+ }
+ 
+@@ -361,7 +361,7 @@ function getRelationLabel(
+   nodeMap: Map<number, LayoutNode>,
+   rels: Rel[],
+ ): string {
+-  if (memberId === perspectiveId) return "Viewing";
++  if (memberId === perspectiveId) return "正在查看";
+   const node = nodeMap.get(memberId);
+   if (!node) return "";
+   const { title } = getRelationTitle(node, perspectiveId, nodeMap, rels);
+@@ -403,19 +403,19 @@ function MemberProfileCard({
+ 
+   // Build info rows — only include rows with actual data
+   const birthdayParts = [
+-    member.lunarBirthday ? `Lunar: ${member.lunarBirthday}` : null,
+-    member.birthday ? `Solar: ${member.birthday.slice(0, 10)}` : null,
++    member.lunarBirthday ? `农历：${member.lunarBirthday}` : null,
++    member.birthday ? `公历：${member.birthday.slice(0, 10)}` : null,
+   ].filter(Boolean).join("  ·  ");
+ 
+   type InfoRow = { label: string; value: string };
+   const infoRows: InfoRow[] = [
+-    { label: "Name (Official)", value: fullName(member) },
+-    member.nickname ? { label: "Known As", value: member.nickname } : null,
+-    relationLabel ? { label: "Relation", value: relationLabel } : null,
+-    birthdayParts ? { label: "Birthday", value: birthdayParts } : null,
+-    member.hometown ? { label: "Place of Birth", value: member.hometown } : null,
+-    member.languages ? { label: "Language", value: member.languages } : null,
+-    member.occupation ? { label: "Occupation", value: member.occupation } : null,
++    { label: "姓名（正式）", value: fullName(member) },
++    member.nickname ? { label: "常用称呼", value: member.nickname } : null,
++    relationLabel ? { label: "关系", value: relationLabel } : null,
++    birthdayParts ? { label: "生日", value: birthdayParts } : null,
++    member.hometown ? { label: "出生地", value: member.hometown } : null,
++    member.languages ? { label: "语言", value: member.languages } : null,
++    member.occupation ? { label: "职业", value: member.occupation } : null,
+   ].filter((r): r is InfoRow => r !== null);
+ 
+   // Pick one memory — prefer non-empty content
+@@ -479,7 +479,7 @@ function MemberProfileCard({
+                 className="inline-block mt-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                 style={{ background: "#EDE4D8", color: "#6B4020" }}
+               >
+-                {isPerspectiveCenter ? "You" : relationLabel}
++                {isPerspectiveCenter ? "你" : relationLabel}
+               </span>
+             )}
+           </div>
+@@ -526,7 +526,7 @@ function MemberProfileCard({
+               style={{ background: "#2D1A08", color: "#F5EFE6" }}
+             >
+               <span style={{ fontSize: 15 }}>⇄</span>
+-              Change to {member.firstName}'s Perspective
++              切换到 {member.firstName} 的视角
+             </button>
+           )}
+           <button
+@@ -534,7 +534,7 @@ function MemberProfileCard({
+             className="w-full py-3 rounded-2xl font-medium text-[13px] active:opacity-80 transition-opacity"
+             style={{ border: "1.5px solid #D4C4A8", color: "#4A2E0E", background: "rgba(255,255,255,0.4)" }}
+           >
+-            See more about {member.firstName}
++            查看 {member.firstName} 的更多信息
+           </button>
+         </div>
+ 
+@@ -665,15 +665,15 @@ function MemberNode({
+ 
+ // ── Generation labels ─────────────────────────────────────────────────────────
+ const GEN_LABELS: Record<number, string> = {
+-  3: "Great-grandparents", 2: "Grandparents", 1: "Parents",
+-  0: "Their generation", "-1": "Children", "-2": "Grandchildren",
++  3: "曾祖辈", 2: "祖辈", 1: "父母",
++  0: "他们那一代", "-1": "子女", "-2": "孙辈",
+ };
+ function GenLabels({ nodes, maxGen }: { nodes: LayoutNode[]; maxGen: number }) {
+   const gens = [...new Set(nodes.map((n) => n.gen))].sort((a, b) => b - a);
+   return (
+     <>
+       {gens.map((gen) => {
+-        const label = GEN_LABELS[gen] ?? (gen > 0 ? `Ancestors (+${gen})` : `Descendants (${Math.abs(gen)})`);
++        const label = GEN_LABELS[gen] ?? (gen > 0 ? `祖辈（+${gen}）` : `后辈（${Math.abs(gen)}）`);
+         const y = (maxGen - gen) * ROW_H + PADDING - 10;
+         return (
+           <text key={gen} x={PADDING / 2} y={y} fontSize={9} fill="#B5A080"
+@@ -701,7 +701,7 @@ function EdgeIndicator({ side, visible }: { side: EdgeSide; visible: boolean })
+     <div className={`absolute pointer-events-none flex items-center justify-center z-20 transition-opacity duration-300 ${sideClass[side]}`}>
+       <div className="bg-white/80 backdrop-blur-sm border border-border/40 shadow-sm rounded-full px-3 py-1.5">
+         <p className={`text-[10px] text-muted-foreground font-medium whitespace-nowrap ${isVertical ? "[writing-mode:vertical-lr] rotate-180" : ""}`}>
+-          No more records
++          没有更多记录
+         </p>
+       </div>
+     </div>
+@@ -1066,7 +1066,7 @@ export default function Tree() {
+       <div className="h-full flex items-center justify-center bg-[#F5EFE6]">
+         <div className="flex flex-col items-center gap-3">
+           <div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+-          <p className="text-muted-foreground font-serif text-sm">Unfolding the tree…</p>
++          <p className="text-muted-foreground font-serif text-sm">家族树展开中……</p>
+         </div>
+       </div>
+     );
+@@ -1075,13 +1075,13 @@ export default function Tree() {
+   if (!families?.length) {
+     return (
+       <div className="p-8 max-w-md mx-auto text-center mt-20">
+-        <h2 className="text-2xl font-serif font-bold mb-3">Start your family archive</h2>
++        <h2 className="text-2xl font-serif font-bold mb-3">开始你的家庭档案</h2>
+         <p className="text-muted-foreground mb-8 text-sm">
+-          Create your family space to begin preserving stories and memories.
++          创建一个家庭空间，开始保存故事和记忆。
+         </p>
+         <button onClick={() => setLocation("/setup")}
+           className="bg-primary text-primary-foreground px-8 py-3 rounded-xl font-medium hover:bg-primary/90 transition-colors">
+-          Create Family
++          创建家庭
+         </button>
+       </div>
+     );
+@@ -1199,7 +1199,7 @@ export default function Tree() {
+           <div className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none z-10">
+             <div className="bg-[#FDFAF5]/75 backdrop-blur-sm border border-[#D4C4A8]/40 rounded-full px-3 py-1.5 shadow-sm">
+               <p className="text-[10px] text-[#9B8B7A] whitespace-nowrap tracking-wide">
+-                Tap a person to focus
++                点击一位家人来聚焦
+               </p>
+             </div>
+           </div>
+@@ -1230,10 +1230,10 @@ export default function Tree() {
+           <div className="flex items-center gap-2.5">
+             <div className="hidden sm:flex items-center gap-2 text-[10px] text-[#9B8B7A]/70">
+               <span className="inline-flex items-center gap-1">
+-                <Heart className="w-2.5 h-2.5 text-rose-300 fill-rose-200" /> Spouse
++                <Heart className="w-2.5 h-2.5 text-rose-300 fill-rose-200" /> 伴侣
+               </span>
+               <span className="w-px h-3 bg-[#D4C4A8]/50" />
+-              <span>Ancestor / child</span>
++              <span>祖辈 / 子女</span>
+             </div>
+             <button
+               onClick={() => setLocation("/settings")}
+@@ -1252,11 +1252,11 @@ export default function Tree() {
+               className="flex items-center gap-1 text-amber-700 hover:text-amber-900 transition-colors text-[11px] font-semibold"
+             >
+               <ChevronLeft className="w-3 h-3" />
+-              My view
++              我的视角
+             </button>
+             <span className="text-amber-300/80 text-xs">|</span>
+             <p className="text-[11px] text-amber-700/90">
+-              Viewing from <span className="font-semibold">{fullName(perspectiveMember)}'s</span> perspective
++              正在从 <span className="font-semibold">{fullName(perspectiveMember)}</span> 的视角查看
+             </p>
+           </div>
+         )}
+diff --git a/artifacts/family-memory-tree/src/pages/not-found.tsx b/artifacts/family-memory-tree/src/pages/not-found.tsx
+index dba9f83..66b7c1d 100644
+--- a/artifacts/family-memory-tree/src/pages/not-found.tsx
++++ b/artifacts/family-memory-tree/src/pages/not-found.tsx
+@@ -8,11 +8,11 @@ export default function NotFound() {
+         <CardContent className="pt-6">
+           <div className="flex mb-4 gap-2">
+             <AlertCircle className="h-8 w-8 text-red-500" />
+-            <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
++            <h1 className="text-2xl font-bold text-gray-900">404 页面不存在</h1>
+           </div>
+ 
+           <p className="mt-4 text-sm text-gray-600">
+-            Did you forget to add the page to the router?
++            你是不是还没有把这个页面加到路由里？
+           </p>
+         </CardContent>
+       </Card>

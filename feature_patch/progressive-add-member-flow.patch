@@ -1,0 +1,621 @@
+diff -ruN a/artifacts/family-memory-tree/src/components/family/AddMemberFlow.tsx b/artifacts/family-memory-tree/src/components/family/AddMemberFlow.tsx
+--- a/artifacts/family-memory-tree/src/components/family/AddMemberFlow.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/artifacts/family-memory-tree/src/components/family/AddMemberFlow.tsx	2026-05-15 08:43:13.523539718 +0000
+@@ -0,0 +1,418 @@
++import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
++import { X } from "lucide-react";
++import { Button } from "@/components/ui/button";
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { Textarea } from "@/components/ui/textarea";
++import { Switch } from "@/components/ui/switch";
++
++export type FamilyMemberDraft = {
++  officialName?: string;
++  knownAs?: string;
++  photoUrl?: string;
++  relationToCurrentPOV?: string;
++  relationToSelectedMember?: string;
++  selectedExistingMemberId?: number;
++  memoryLine?: string;
++  solarBirthday?: string;
++  lunarBirthday?: string;
++  deathDate?: string;
++  genderIdentity?: string;
++  alternativeNames?: string;
++  hometown?: string;
++  placeOfBirth?: string;
++  placeOfResidency?: string;
++  migrationRoute?: string;
++  languages?: string;
++  occupation?: string;
++  education?: string;
++  importantLifeEra?: string;
++  povSpecificNickname?: string;
++  familyTitle?: string;
++  relationshipNotes?: string;
++  longerMemoryText?: string;
++  sharedMemory?: string;
++  archiveTags?: string[];
++  isPrivateSensitive?: boolean;
++};
++
++const RELATIONSHIP_OPTIONS = [
++  "Biological Mother",
++  "Biological Father",
++  "Mother",
++  "Father",
++  "Step Mother",
++  "Step Father",
++  "Grandmother",
++  "Grandfather",
++  "Auntie",
++  "Uncle",
++  "Sister",
++  "Brother",
++  "Cousin",
++  "Partner / Spouse",
++  "Child",
++  "Other",
++];
++
++const ARCHIVE_TAGS = [
++  "Migration",
++  "Childhood",
++  "War / History",
++  "Family Saying",
++  "Work",
++  "Love",
++  "Food",
++  "Important Object",
++];
++
++type AddMemberFlowProps = {
++  selectedMemberName: string;
++  selectedExistingMemberId: number;
++  initialRelation?: string;
++  isSaving?: boolean;
++  onCancel: () => void;
++  onSave: (draft: FamilyMemberDraft) => Promise<void> | void;
++};
++
++function splitOfficialName(officialName?: string) {
++  const trimmed = officialName?.trim() ?? "";
++  if (!trimmed) return { firstName: "", lastName: "" };
++  const parts = trimmed.split(/\s+/);
++  if (parts.length === 1) return { firstName: parts[0], lastName: "" };
++  return { firstName: parts.slice(0, -1).join(" "), lastName: parts.at(-1) ?? "" };
++}
++
++export function draftToLocalMemberData(draft: FamilyMemberDraft) {
++  const official = splitOfficialName(draft.officialName);
++  const fallbackName = draft.knownAs?.trim() || "Unnamed";
++  return {
++    firstName: official.firstName || fallbackName,
++    lastName: official.lastName,
++    nickname: draft.knownAs?.trim() || null,
++    birthday: draft.solarBirthday || null,
++    solarBirthday: draft.solarBirthday || null,
++    lunarBirthday: draft.lunarBirthday || null,
++    deathDate: draft.deathDate || null,
++    hometown: draft.hometown || null,
++    currentLocation: draft.placeOfResidency || null,
++    occupation: draft.occupation || null,
++    languages: draft.languages || null,
++    bio: draft.longerMemoryText || draft.memoryLine || null,
++    profilePhotoUrl: draft.photoUrl || null,
++    relationToCurrentPOV: draft.relationToCurrentPOV || null,
++    relationToSelectedMember: draft.relationToSelectedMember || null,
++    selectedExistingMemberId: draft.selectedExistingMemberId ?? null,
++    memoryLine: draft.memoryLine || null,
++    genderIdentity: draft.genderIdentity || null,
++    alternativeNames: draft.alternativeNames || null,
++    placeOfBirth: draft.placeOfBirth || null,
++    placeOfResidency: draft.placeOfResidency || null,
++    migrationRoute: draft.migrationRoute || null,
++    education: draft.education || null,
++    importantLifeEra: draft.importantLifeEra || null,
++    povSpecificNickname: draft.povSpecificNickname || null,
++    familyTitle: draft.familyTitle || null,
++    relationshipNotes: draft.relationshipNotes || null,
++    longerMemoryText: draft.longerMemoryText || null,
++    sharedMemory: draft.sharedMemory || null,
++    archiveTags: draft.archiveTags ?? [],
++    isPrivateSensitive: !!draft.isPrivateSensitive,
++  };
++}
++
++export function relationToGraphEdge(
++  relation: string | undefined,
++  selectedMemberId: number,
++  newMemberId: number,
++) {
++  const value = (relation ?? "").toLowerCase();
++  if (value.includes("partner") || value.includes("spouse")) {
++    return { fromMemberId: selectedMemberId, toMemberId: newMemberId, type: "spouse" };
++  }
++
++  const newPersonIsChild = value.includes("child");
++  if (newPersonIsChild) {
++    return { fromMemberId: selectedMemberId, toMemberId: newMemberId, type: "parent" };
++  }
++
++  return { fromMemberId: newMemberId, toMemberId: selectedMemberId, type: "parent" };
++}
++
++function Field({ label, children, helper }: { label: string; children: ReactNode; helper?: string }) {
++  return (
++    <div className="space-y-1.5">
++      <Label className="text-[11px] uppercase tracking-[0.12em] text-[#7A5C38]">{label}</Label>
++      {children}
++      {helper && <p className="text-[11px] leading-snug text-[#9B7B5C]">{helper}</p>}
++    </div>
++  );
++}
++
++function ArchiveSection({ title, children }: { title: string; children: ReactNode }) {
++  return (
++    <section className="rounded-2xl border border-[#D4C4A8]/60 bg-[#FFF8EA]/70 p-4 shadow-sm space-y-4">
++      <h3 className="font-serif text-base font-semibold text-[#3A2410]">{title}</h3>
++      {children}
++    </section>
++  );
++}
++
++export function QuickAddMemberCard({
++  draft,
++  selectedMemberName,
++  error,
++  setDraft,
++}: {
++  draft: FamilyMemberDraft;
++  selectedMemberName: string;
++  error?: string;
++  setDraft: Dispatch<SetStateAction<FamilyMemberDraft>>;
++}) {
++  const update = (key: keyof FamilyMemberDraft, value: string) => {
++    setDraft((current) => ({ ...current, [key]: value }));
++  };
++
++  return (
++    <div className="space-y-4">
++      <div>
++        <p className="text-[11px] uppercase tracking-[0.16em] text-[#9B7B5C]">Quick Add Member</p>
++        <h2 className="font-serif text-2xl font-bold text-[#2D1A08]">Start with what you remember.</h2>
++        <p className="mt-1 text-sm leading-relaxed text-[#6B4A2E]">
++          Adding someone connected to <span className="font-semibold">{selectedMemberName}</span>. One sentence is enough to begin.
++        </p>
++      </div>
++
++      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
++
++      <Field label="Photo optional">
++        <Input
++          value={draft.photoUrl ?? ""}
++          onChange={(event) => update("photoUrl", event.target.value)}
++          placeholder="Paste a local or image URL later"
++          className="rounded-xl bg-[#FFFCF4]/80"
++        />
++      </Field>
++
++      <div className="grid gap-4 sm:grid-cols-2">
++        <Field label="Official Name" helper="Required only if there is no nickname.">
++          <Input value={draft.officialName ?? ""} onChange={(event) => update("officialName", event.target.value)} className="rounded-xl bg-[#FFFCF4]/80" />
++        </Field>
++        <Field label="Known As / Nickname" helper="Required only if there is no official name.">
++          <Input value={draft.knownAs ?? ""} onChange={(event) => update("knownAs", event.target.value)} className="rounded-xl bg-[#FFFCF4]/80" />
++        </Field>
++      </div>
++
++      <div className="grid gap-4 sm:grid-cols-2">
++        <Field label="Relationship to current POV">
++          <select
++            value={draft.relationToCurrentPOV ?? ""}
++            onChange={(event) => update("relationToCurrentPOV", event.target.value)}
++            className="h-10 w-full rounded-xl border border-input bg-[#FFFCF4]/80 px-3 text-sm text-[#2D1A08]"
++          >
++            <option value="">Unknown for now</option>
++            {RELATIONSHIP_OPTIONS.map((option) => <option key={option}>{option}</option>)}
++          </select>
++        </Field>
++        <Field label="Relationship to selected member">
++          <select
++            value={draft.relationToSelectedMember ?? ""}
++            onChange={(event) => update("relationToSelectedMember", event.target.value)}
++            className="h-10 w-full rounded-xl border border-input bg-[#FFFCF4]/80 px-3 text-sm text-[#2D1A08]"
++          >
++            <option value="">Unknown for now</option>
++            {RELATIONSHIP_OPTIONS.map((option) => <option key={option}>{option}</option>)}
++          </select>
++        </Field>
++      </div>
++
++      <Field label="One sentence memory line optional" helper="You can always add more later.">
++        <Textarea
++          value={draft.memoryLine ?? ""}
++          onChange={(event) => update("memoryLine", event.target.value)}
++          placeholder="The thing I remember most is…"
++          className="min-h-20 rounded-xl bg-[#FFFCF4]/80"
++        />
++      </Field>
++    </div>
++  );
++}
++
++export function DetailedMemberArchiveForm({
++  draft,
++  setDraft,
++}: {
++  draft: FamilyMemberDraft;
++  setDraft: Dispatch<SetStateAction<FamilyMemberDraft>>;
++}) {
++  const update = (key: keyof FamilyMemberDraft, value: string | boolean | string[]) => {
++    setDraft((current) => ({ ...current, [key]: value }));
++  };
++  const selectedTags = useMemo(() => new Set(draft.archiveTags ?? []), [draft.archiveTags]);
++  const toggleTag = (tag: string) => {
++    const next = new Set(selectedTags);
++    if (next.has(tag)) next.delete(tag);
++    else next.add(tag);
++    update("archiveTags", [...next]);
++  };
++
++  return (
++    <div className="space-y-4">
++      <div>
++        <p className="text-[11px] uppercase tracking-[0.16em] text-[#9B7B5C]">Detailed Archive Info</p>
++        <h2 className="font-serif text-2xl font-bold text-[#2D1A08]">It’s okay if you don’t know the exact date.</h2>
++        <p className="mt-1 text-sm leading-relaxed text-[#6B4A2E]">Add details now, or save and continue later.</p>
++      </div>
++
++      <ArchiveSection title="Identity">
++        <div className="grid gap-4 sm:grid-cols-3">
++          <Field label="Solar birthday"><Input type="date" value={draft.solarBirthday ?? ""} onChange={(e) => update("solarBirthday", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Lunar birthday"><Input value={draft.lunarBirthday ?? ""} onChange={(e) => update("lunarBirthday", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Death date"><Input type="date" value={draft.deathDate ?? ""} onChange={(e) => update("deathDate", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++        </div>
++        <div className="grid gap-4 sm:grid-cols-2">
++          <Field label="Gender / identity"><Input value={draft.genderIdentity ?? ""} onChange={(e) => update("genderIdentity", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Alternative names"><Input value={draft.alternativeNames ?? ""} onChange={(e) => update("alternativeNames", e.target.value)} placeholder="Separate with commas" className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++        </div>
++      </ArchiveSection>
++
++      <ArchiveSection title="Location / Life Details">
++        <div className="grid gap-4 sm:grid-cols-3">
++          <Field label="Hometown"><Input value={draft.hometown ?? ""} onChange={(e) => update("hometown", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Place of Birth"><Input value={draft.placeOfBirth ?? ""} onChange={(e) => update("placeOfBirth", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Place of Residency"><Input value={draft.placeOfResidency ?? ""} onChange={(e) => update("placeOfResidency", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++        </div>
++        <Field label="Migration route / lived places"><Textarea value={draft.migrationRoute ?? ""} onChange={(e) => update("migrationRoute", e.target.value)} className="min-h-20 rounded-xl bg-[#FFFCF4]/80" /></Field>
++        <div className="grid gap-4 sm:grid-cols-2">
++          <Field label="Languages"><Input value={draft.languages ?? ""} onChange={(e) => update("languages", e.target.value)} placeholder="Separate with commas" className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Occupation"><Input value={draft.occupation ?? ""} onChange={(e) => update("occupation", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Education"><Input value={draft.education ?? ""} onChange={(e) => update("education", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Important life era"><Input value={draft.importantLifeEra ?? ""} onChange={(e) => update("importantLifeEra", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++        </div>
++      </ArchiveSection>
++
++      <ArchiveSection title="Relationship Details">
++        <div className="grid gap-4 sm:grid-cols-2">
++          <Field label="POV-specific nickname"><Input value={draft.povSpecificNickname ?? ""} onChange={(e) => update("povSpecificNickname", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++          <Field label="Family title"><Input value={draft.familyTitle ?? ""} onChange={(e) => update("familyTitle", e.target.value)} className="rounded-xl bg-[#FFFCF4]/80" /></Field>
++        </div>
++        <Field label="Relationship notes"><Textarea value={draft.relationshipNotes ?? ""} onChange={(e) => update("relationshipNotes", e.target.value)} className="min-h-20 rounded-xl bg-[#FFFCF4]/80" /></Field>
++      </ArchiveSection>
++
++      <ArchiveSection title="Memories">
++        <Field label="Longer memory text"><Textarea value={draft.longerMemoryText ?? ""} onChange={(e) => update("longerMemoryText", e.target.value)} className="min-h-24 rounded-xl bg-[#FFFCF4]/80" /></Field>
++        <Field label="Shared memory"><Textarea value={draft.sharedMemory ?? ""} onChange={(e) => update("sharedMemory", e.target.value)} className="min-h-20 rounded-xl bg-[#FFFCF4]/80" /></Field>
++        <div className="space-y-2">
++          <Label className="text-[11px] uppercase tracking-[0.12em] text-[#7A5C38]">Archive tags</Label>
++          <div className="flex flex-wrap gap-2">
++            {ARCHIVE_TAGS.map((tag) => (
++              <button
++                key={tag}
++                type="button"
++                onClick={() => toggleTag(tag)}
++                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${selectedTags.has(tag) ? "border-[#7A5028] bg-[#7A5028] text-[#FFF8EA]" : "border-[#D4C4A8] bg-[#FFFCF4]/80 text-[#6B4A2E]"}`}
++              >
++                {tag}
++              </button>
++            ))}
++          </div>
++        </div>
++      </ArchiveSection>
++
++      <ArchiveSection title="Privacy">
++        <div className="flex items-center justify-between gap-4 rounded-xl border border-[#D4C4A8]/60 bg-[#FFFCF4]/70 p-3">
++          <div>
++            <p className="text-sm font-semibold text-[#3A2410]">Private / sensitive</p>
++            <p className="text-xs leading-relaxed text-[#7A5C38]">Local-only notice: this archive stays on this device.</p>
++          </div>
++          <Switch checked={!!draft.isPrivateSensitive} onCheckedChange={(checked) => update("isPrivateSensitive", checked)} />
++        </div>
++      </ArchiveSection>
++    </div>
++  );
++}
++
++export function AddMemberFlow({
++  selectedMemberName,
++  selectedExistingMemberId,
++  initialRelation,
++  isSaving,
++  onCancel,
++  onSave,
++}: AddMemberFlowProps) {
++  const [step, setStep] = useState<"quick" | "details">("quick");
++  const [error, setError] = useState<string | undefined>();
++  const [draft, setDraft] = useState<FamilyMemberDraft>({
++    selectedExistingMemberId,
++    relationToSelectedMember: initialRelation,
++  });
++
++  const save = async () => {
++    if (!draft.officialName?.trim() && !draft.knownAs?.trim()) {
++      setError("Please add an official name or a known-as name.");
++      setStep("quick");
++      return;
++    }
++    setError(undefined);
++    await onSave({ ...draft, selectedExistingMemberId });
++  };
++
++  return (
++    <div
++      className="fixed inset-0 z-50 flex items-end justify-center bg-[#2D1A08]/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
++      onMouseDown={(event) => event.stopPropagation()}
++      onTouchStart={(event) => event.stopPropagation()}
++    >
++      <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-[2rem] border border-[#D4C4A8]/70 bg-[#F7EEDC] shadow-2xl sm:max-w-3xl sm:rounded-[2rem]">
++        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#D4C4A8]/60 bg-[#F7EEDC]/95 px-4 py-3 backdrop-blur">
++          <div className="flex gap-2">
++            <span className={`h-2 w-8 rounded-full ${step === "quick" ? "bg-[#7A5028]" : "bg-[#D4C4A8]"}`} />
++            <span className={`h-2 w-8 rounded-full ${step === "details" ? "bg-[#7A5028]" : "bg-[#D4C4A8]"}`} />
++          </div>
++          <button type="button" onClick={onCancel} className="rounded-full p-2 text-[#7A5C38] hover:bg-[#E8D8BF]">
++            <X className="h-5 w-5" />
++          </button>
++        </div>
++
++        <div className="space-y-6 p-4 sm:p-6">
++          {step === "quick" ? (
++            <QuickAddMemberCard draft={draft} selectedMemberName={selectedMemberName} error={error} setDraft={setDraft} />
++          ) : (
++            <DetailedMemberArchiveForm draft={draft} setDraft={setDraft} />
++          )}
++        </div>
++
++        <div className="sticky bottom-0 flex flex-col gap-2 border-t border-[#D4C4A8]/60 bg-[#F7EEDC]/95 p-4 backdrop-blur sm:flex-row sm:justify-end">
++          {step === "quick" ? (
++            <>
++              <Button type="button" className="rounded-2xl bg-[#2D1A08] text-[#F5EFE6] hover:bg-[#4A2E0E]" onClick={save} disabled={isSaving}>
++                Save Family Member
++              </Button>
++              <Button type="button" variant="outline" className="rounded-2xl border-[#D4C4A8] bg-[#FFFCF4]/70" onClick={() => setStep("details")}>
++                Add More Details
++              </Button>
++              <Button type="button" variant="ghost" className="rounded-2xl text-[#7A5028]" onClick={onCancel}>
++                Cancel
++              </Button>
++            </>
++          ) : (
++            <>
++              <Button type="button" className="rounded-2xl bg-[#2D1A08] text-[#F5EFE6] hover:bg-[#4A2E0E]" onClick={save} disabled={isSaving}>
++                Save Details
++              </Button>
++              <Button type="button" variant="outline" className="rounded-2xl border-[#D4C4A8] bg-[#FFFCF4]/70" onClick={save} disabled={isSaving}>
++                Save & Continue Later
++              </Button>
++              <Button type="button" variant="ghost" className="rounded-2xl text-[#7A5028]" onClick={() => setStep("quick")}>
++                Back to Quick Add
++              </Button>
++              <Button type="button" variant="ghost" className="rounded-2xl text-[#7A5028]" onClick={onCancel}>
++                Cancel
++              </Button>
++            </>
++          )}
++        </div>
++      </div>
++    </div>
++  );
++}
+diff -ruN a/artifacts/family-memory-tree/src/lib/local-db.ts b/artifacts/family-memory-tree/src/lib/local-db.ts
+--- a/artifacts/family-memory-tree/src/lib/local-db.ts	2026-05-14 04:43:28.000000000 +0000
++++ b/artifacts/family-memory-tree/src/lib/local-db.ts	2026-05-15 08:40:21.506185724 +0000
+@@ -30,6 +30,28 @@
+   linkedUserId?: number | null;
+   birthdayApproximate?: boolean;
+   deathDateApproximate?: boolean;
++
++  // Progressive archive fields. These are intentionally optional so a
++  // member can be created quickly and completed later, offline.
++  relationToCurrentPOV?: string | null;
++  relationToSelectedMember?: string | null;
++  selectedExistingMemberId?: number | null;
++  memoryLine?: string | null;
++  solarBirthday?: string | null;
++  genderIdentity?: string | null;
++  alternativeNames?: string | null;
++  placeOfBirth?: string | null;
++  placeOfResidency?: string | null;
++  migrationRoute?: string | null;
++  education?: string | null;
++  importantLifeEra?: string | null;
++  povSpecificNickname?: string | null;
++  familyTitle?: string | null;
++  relationshipNotes?: string | null;
++  longerMemoryText?: string | null;
++  sharedMemory?: string | null;
++  archiveTags?: string[];
++  isPrivateSensitive?: boolean;
+ }
+ 
+ export interface LocalRelationship {
+diff -ruN a/artifacts/family-memory-tree/src/lib/local-hooks.ts b/artifacts/family-memory-tree/src/lib/local-hooks.ts
+--- a/artifacts/family-memory-tree/src/lib/local-hooks.ts	2026-05-14 04:48:15.000000000 +0000
++++ b/artifacts/family-memory-tree/src/lib/local-hooks.ts	2026-05-15 08:40:21.507236366 +0000
+@@ -132,6 +132,33 @@
+   return { data: data ?? [], isLoading: data === undefined, isError: false };
+ }
+ 
++
++export function useCreateRelationship() {
++  const [isPending, setIsPending] = useState(false);
++  const mutateAsync = useCallback(
++    async ({
++      familyId,
++      data,
++    }: {
++      familyId: number;
++      data: Omit<LocalRelationship, "id" | "familyId">;
++    }) => {
++      setIsPending(true);
++      try {
++        const id = (await db.relationships.add({
++          familyId,
++          ...data,
++        } as Omit<LocalRelationship, "id">)) as number;
++        return { id, familyId, ...data };
++      } finally {
++        setIsPending(false);
++      }
++    },
++    [],
++  );
++  return { mutateAsync, isPending };
++}
++
+ // ── useGetMe — constant local user, no auth ───────────────────────────────────
+ export function useGetMe() {
+   return { data: LOCAL_ME, isLoading: false, isError: false };
+diff -ruN a/artifacts/family-memory-tree/src/pages/Tree.tsx b/artifacts/family-memory-tree/src/pages/Tree.tsx
+--- a/artifacts/family-memory-tree/src/pages/Tree.tsx	2026-05-14 04:46:31.000000000 +0000
++++ b/artifacts/family-memory-tree/src/pages/Tree.tsx	2026-05-15 08:42:01.161403645 +0000
+@@ -5,11 +5,19 @@
+   useListRelationships,
+   useGetMe,
+   useListMemberMemories,
++  useCreateFamilyMember,
++  useCreateRelationship,
+ } from "@/lib/local-hooks";
+ import { useLocation } from "wouter";
+ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+ import { Heart, Settings, Plus, Minus, Crosshair, ChevronLeft, X } from "lucide-react";
+ import { useTreeNav } from "@/lib/tree-nav-context";
++import {
++  AddMemberFlow,
++  draftToLocalMemberData,
++  relationToGraphEdge,
++  type FamilyMemberDraft,
++} from "@/components/family/AddMemberFlow";
+ 
+ // ── Types ─────────────────────────────────────────────────────────────────────
+ type Member = {
+@@ -548,12 +556,13 @@
+ const LABEL_H = 36; // px reserved above avatar for the relationship pill
+ 
+ function MemberNode({
+-  node, isSelf, isSelected, onClick, perspectiveId, nodeMap, rels, scale,
++  node, isSelf, isSelected, onClick, onAddMember, perspectiveId, nodeMap, rels, scale,
+ }: {
+   node: LayoutNode;
+   isSelf: boolean;
+   isSelected: boolean;
+   onClick: () => void;
++  onAddMember: () => void;
+   perspectiveId: number;
+   nodeMap: Map<number, LayoutNode>;
+   rels: Rel[];
+@@ -632,6 +641,17 @@
+               <span className="text-[7px] text-muted-foreground leading-none">†</span>
+             </span>
+           )}
++          <button
++            type="button"
++            onClick={(event) => {
++              event.stopPropagation();
++              onAddMember();
++            }}
++            className="absolute -right-7 top-1/2 -translate-y-1/2 rounded-full border border-[#D4C4A8] bg-[#FFF8EA] px-2 py-1 text-[10px] font-semibold text-[#6B4020] shadow-sm active:scale-95"
++            aria-label={`Add a family member connected to ${fullName(member)}`}
++          >
++            Add
++          </button>
+           {isMe && (
+             <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm">
+               Viewing
+@@ -776,6 +796,8 @@
+     activeFamilyId || 0,
+     { query: { enabled: !!activeFamilyId, queryKey: ["relationships", activeFamilyId] } },
+   );
++  const createFamilyMember = useCreateFamilyMember();
++  const createRelationship = useCreateRelationship();
+ 
+   const myMember = useMemo(
+     () => members.find((m) => m.linkedUserId === me?.id),
+@@ -788,6 +810,9 @@
+   // Tapped member for ring highlight
+   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
+ 
++  // Progressive add-member flow launched from a specific existing node.
++  const [addFromMemberId, setAddFromMemberId] = useState<number | null>(null);
++
+   // Once myMember loads, set initial perspective
+   useEffect(() => {
+     if (myMember && perspectiveMemberId === null) {
+@@ -1060,6 +1085,26 @@
+     setSelectedMemberId(null);
+   }, [myMember]);
+ 
++  const addFromMember = members.find((m) => m.id === addFromMemberId);
++
++  const saveDraftMember = useCallback(async (draft: FamilyMemberDraft) => {
++    if (!activeFamilyId || !addFromMemberId) return;
++
++    const newMember = await createFamilyMember.mutateAsync({
++      familyId: activeFamilyId,
++      data: draftToLocalMemberData(draft),
++    });
++
++    await createRelationship.mutateAsync({
++      familyId: activeFamilyId,
++      data: relationToGraphEdge(draft.relationToSelectedMember, addFromMemberId, newMember.id),
++    });
++
++    setAddFromMemberId(null);
++    setSelectedMemberId(newMember.id);
++    // TODO: Once the layout refresh has completed, zoom/focus directly on the newly added node.
++  }, [activeFamilyId, addFromMemberId, createFamilyMember, createRelationship]);
++
+   // ── Loading ────────────────────────────────────────────────────────────────
+   if (loadingFamilies || loadingMembers || loadingRels) {
+     return (
+@@ -1177,6 +1222,10 @@
+                       nodeMap={nodeMap}
+                       rels={relationships}
+                       scale={scale}
++                      onAddMember={() => {
++                        setAddFromMemberId(node.member.id);
++                        setSelectedMemberId(null);
++                      }}
+                     />
+                   </g>
+                 );
+@@ -1221,6 +1270,16 @@
+         )}
+       </div>
+ 
++      {addFromMember && (
++        <AddMemberFlow
++          selectedMemberName={fullName(addFromMember)}
++          selectedExistingMemberId={addFromMember.id}
++          isSaving={createFamilyMember.isPending || createRelationship.isPending}
++          onCancel={() => setAddFromMemberId(null)}
++          onSave={saveDraftMember}
++        />
++      )}
++
+       {/* ── Floating header overlay ───────────────────────────────────────────── */}
+       <div className="absolute top-0 left-0 right-0 z-30 pointer-events-none px-3 pt-3">
+         <div className="pointer-events-auto bg-[#FDFAF5]/82 backdrop-blur-md border border-[#D4C4A8]/35 rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between">

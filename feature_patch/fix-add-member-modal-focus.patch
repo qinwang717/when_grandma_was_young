@@ -1,0 +1,41 @@
+diff --git a/artifacts/family-memory-tree/src/pages/Tree.tsx b/artifacts/family-memory-tree/src/pages/Tree.tsx
+index db70e38..c747c81 100644
+--- a/artifacts/family-memory-tree/src/pages/Tree.tsx
++++ b/artifacts/family-memory-tree/src/pages/Tree.tsx
+@@ -578,7 +578,18 @@ function AddMemberModal({
+   const canSubmit = form.firstName.trim().length > 0 || form.lastName.trim().length > 0;
+ 
+   return (
+-    <div className="absolute inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2D1A08]/30 backdrop-blur-[2px] px-3 pb-3 sm:p-6">
++    <div
++      data-tree-ui="true"
++      className="absolute inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2D1A08]/30 backdrop-blur-[2px] px-3 pb-3 sm:p-6"
++      onMouseDown={(e) => e.stopPropagation()}
++      onMouseMove={(e) => e.stopPropagation()}
++      onMouseUp={(e) => e.stopPropagation()}
++      onClick={(e) => e.stopPropagation()}
++      onWheel={(e) => e.stopPropagation()}
++      onTouchStart={(e) => e.stopPropagation()}
++      onTouchMove={(e) => e.stopPropagation()}
++      onTouchEnd={(e) => e.stopPropagation()}
++    >
+       <div className="w-full max-w-md rounded-3xl border border-[#D4C4A8]/60 bg-[#FDFAF5]/95 shadow-2xl overflow-hidden">
+         <div className="px-5 pt-5 pb-3 border-b border-[#D4C4A8]/35">
+           <div className="flex items-start justify-between gap-4">
+@@ -1083,7 +1094,7 @@ export default function Tree() {
+ 
+   // ── Mouse events ───────────────────────────────────────────────────────────
+   const handleMouseDown = useCallback((e: React.MouseEvent) => {
+-    if ((e.target as HTMLElement).closest?.("foreignObject")) return;
++    if ((e.target as HTMLElement).closest?.("foreignObject, [data-tree-ui='true']")) return;
+     if (momentumRaf.current) { cancelAnimationFrame(momentumRaf.current); momentumRaf.current = null; }
+     velocity.current = { x: 0, y: 0 };
+     isPanning.current = true;
+@@ -1128,6 +1139,7 @@ export default function Tree() {
+ 
+   // ── Touch events ───────────────────────────────────────────────────────────
+   const handleTouchStart = useCallback((e: React.TouchEvent) => {
++    if ((e.target as HTMLElement).closest?.("[data-tree-ui='true']")) return;
+     if (momentumRaf.current) { cancelAnimationFrame(momentumRaf.current); momentumRaf.current = null; }
+     velocity.current = { x: 0, y: 0 };
+     if (e.touches.length === 1) {
