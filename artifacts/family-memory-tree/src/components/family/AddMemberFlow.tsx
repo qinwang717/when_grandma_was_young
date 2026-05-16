@@ -384,9 +384,6 @@ export function AddMemberFlow({
                     placeholder="Paste a local/photo URL later if you have one"
                   />
                 </div>
-                <p className="text-xs text-[#7A5C38]">
-                  Names you already typed in Quick Add stay here, so you can refine them before saving.
-                </p>
               </ArchiveSection>
 
               <ArchiveSection title="Identity">
