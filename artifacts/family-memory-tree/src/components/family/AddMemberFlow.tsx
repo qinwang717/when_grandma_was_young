@@ -353,6 +353,42 @@ export function AddMemberFlow({
                 </div>
               </ArchiveSection>
 
+              <ArchiveSection title="Name">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    id="details-official-name"
+                    label="Official Name"
+                    value={draft.officialName}
+                    onChange={(officialName) => updateDraft({ officialName })}
+                    placeholder="Full name if known"
+                  />
+                  <Field
+                    id="details-known-as"
+                    label="Known As / Nickname"
+                    value={draft.knownAs}
+                    onChange={(knownAs) => updateDraft({ knownAs })}
+                    placeholder="What the family calls them"
+                  />
+                  <Field
+                    id="details-alt-names"
+                    label="Alternative names"
+                    value={joinList(draft.alternativeNames)}
+                    onChange={(value) => updateDraft({ alternativeNames: splitList(value) })}
+                    placeholder="Separate names with commas"
+                  />
+                  <Field
+                    id="details-photo-url"
+                    label="Photo optional"
+                    value={draft.photoUrl}
+                    onChange={(photoUrl) => updateDraft({ photoUrl })}
+                    placeholder="Paste a local/photo URL later if you have one"
+                  />
+                </div>
+                <p className="text-xs text-[#7A5C38]">
+                  Names you already typed in Quick Add stay here, so you can refine them before saving.
+                </p>
+              </ArchiveSection>
+
               <ArchiveSection title="Identity">
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field id="details-solar-birthday" label="Solar birthday" value={draft.solarBirthday} onChange={(solarBirthday) => updateDraft({ solarBirthday })} type="date" />
@@ -360,7 +396,6 @@ export function AddMemberFlow({
                   <Field id="details-death-date" label="Death date" value={draft.deathDate} onChange={(deathDate) => updateDraft({ deathDate })} type="date" />
                 </div>
                 <Field id="details-gender" label="Gender / identity" value={draft.genderIdentity} onChange={(genderIdentity) => updateDraft({ genderIdentity })} placeholder="Optional" />
-                <Field id="details-alt-names" label="Alternative names" value={joinList(draft.alternativeNames)} onChange={(value) => updateDraft({ alternativeNames: splitList(value) })} placeholder="Separate names with commas" />
               </ArchiveSection>
 
               <ArchiveSection title="Location / Life Details">
