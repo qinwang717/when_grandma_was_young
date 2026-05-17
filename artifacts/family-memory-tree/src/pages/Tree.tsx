@@ -759,7 +759,7 @@ function MemberNode({
 
 // ── Generation labels ─────────────────────────────────────────────────────────
 const GEN_LABELS: Record<number, string> = {
-  3: "曾祖辈", 2: "祖辈", 1: "我们的上一代",
+  3: "曾祖辈", 2: "祖辈", 1: "我的上一代",
   0: "我这一代", "-1": "我的下一代", "-2": "孙辈",
 };
 function GenLabels({ nodes, maxGen }: { nodes: LayoutNode[]; maxGen: number }) {

@@ -51,11 +51,8 @@ export default function People() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="text-center">
-                  <div className="font-medium font-serif leading-tight">{member.firstName} {member.lastName}</div>
-                  {member.nickname && <div className="text-xs text-muted-foreground italic mb-1">"{member.nickname}"</div>}
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {member.birthday ? new Date(member.birthday).getFullYear() : "?"} - {member.deathDate ? new Date(member.deathDate).getFullYear() : "至今"}
-                  </div>
+                  <div className="font-medium font-serif leading-tight"> {`${member.lastName}${member.firstName}`}</div>
+                  {member.nickname && <div className="text-xs text-muted-foreground mb-1">{member.nickname}</div>}
                 </div>
               </div>
             </Link>

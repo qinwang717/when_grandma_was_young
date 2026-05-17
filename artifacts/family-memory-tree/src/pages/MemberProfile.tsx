@@ -40,7 +40,7 @@ export default function MemberProfile() {
 
   if (loadingMember) {
     return (
-      <div className="flex justify-center items-center h-[60vh]">
+      <div className="flex  items-center min-h-screen overflow-y-auto pt-20 pb-10 ">
         <div className="w-8 h-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
       </div>
     );
@@ -86,7 +86,7 @@ export default function MemberProfile() {
   );
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen overflow-y-auto bg-background pt-16 pb-24">
       {/* ── Hero ─────────────────────────────────────────────────────────────── */}
       <div className="h-44 md:h-56 bg-gradient-to-br from-primary/10 to-amber-100/40 relative">
         <Link href="/people">
@@ -105,15 +105,18 @@ export default function MemberProfile() {
         )}
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 relative -mt-20">
+      <div className="max-w-2xl min-h-screen overflow-y-auto mx-auto mt-10">
         {/* ── Avatar + name ───────────────────────────────────────────────────── */}
-        <div className="flex flex-col items-center mb-8">
-          <Avatar className="w-36 h-36 border-4 border-background shadow-xl mb-4">
-            <AvatarImage src={member.profilePhotoUrl || undefined} className="object-cover" />
-            <AvatarFallback className="text-4xl bg-primary/15 text-primary font-serif">
-              {member.firstName?.[0]}{member.lastName?.[0]}
-            </AvatarFallback>
-          </Avatar>
+        <div className="flex flex-col items-center mb-8 mt-10">
+        <Avatar className="relative !h-96 !w-96 shrink-0 rounded-full overflow-hidden border-4 border-background shadow-xl mb-4 mt-4">
+          <AvatarImage
+            src={member.profilePhotoUrl || undefined}
+            className="h-full w-full rounded-full object-cover"
+          />
+          <AvatarFallback className="h-full w-full rounded-full bg-primary/15 text-primary font-serif flex items-center justify-center text-5xl leading-none">
+            {member.firstName?.[0]}{member.lastName?.[0]}
+          </AvatarFallback>
+        </Avatar>
           <h1 className="text-3xl font-serif font-bold text-foreground text-center">{fullName}</h1>
           {member.nickname && (
             <p className="text-base text-muted-foreground italic mt-1">"{member.nickname}"</p>
