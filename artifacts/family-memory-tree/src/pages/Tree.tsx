@@ -381,9 +381,12 @@ function MemberProfileCard({
   nodeMap,
   rels,
   onSwitchPerspective,
+  onAddMember,
   onViewProfile,
+  onEditProfile,
   onDismiss,
   show,
+  anchor,
 }: {
   member: Member | null;
   perspectiveId: number;
@@ -391,9 +394,12 @@ function MemberProfileCard({
   nodeMap: Map<number, LayoutNode>;
   rels: Rel[];
   onSwitchPerspective: (id: number) => void;
+  onAddMember: (id: number) => void;
   onViewProfile: (id: number) => void;
+  onEditProfile: (id: number) => void;
   onDismiss: () => void;
   show: boolean;
+  anchor: { x: number; y: number } | null;
 }) {
   const { data: memories } = useListMemberMemories(
     familyId,
@@ -401,7 +407,21 @@ function MemberProfileCard({
     { query: { enabled: show && !!member && !!familyId, queryKey: ["memberMemories", familyId, member?.id] } },
   );
 
-  if (!member) return null;
+  if (!member || !show || !anchor) return null;
+
+  const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 390;
+  const viewportHeight = typeof window !== "undefined" ? window.innerHeight : 720;
+  const popoverWidth = Math.min(viewportWidth * 0.92, 380);
+  const popoverLeft = Math.max(
+    popoverWidth / 2 + 12,
+    Math.min(anchor.x, viewportWidth - popoverWidth / 2 - 12),
+  );
+  const popoverTop = Math.max(8, anchor.y);
+  const popoverMaxHeight = Math.max(220, viewportHeight - popoverTop - 12);
+  const arrowLeft = Math.max(
+    28,
+    Math.min(popoverWidth - 28, anchor.x - (popoverLeft - popoverWidth / 2)),
+  );
 
   const isPerspectiveCenter = member.id === perspectiveId;
   const relationLabel = getRelationLabel(member.id, perspectiveId, nodeMap, rels);
@@ -428,8 +448,16 @@ function MemberProfileCard({
 
   return (
     <div
-      className="absolute left-0 right-0 bottom-0 z-30 transition-transform duration-300 ease-out"
-      style={{ transform: show ? "translateY(0)" : "translateY(115%)", pointerEvents: show ? "auto" : "none" }}
+      className="absolute left-0 z-40 overflow-visible"
+      style={{
+        left: popoverLeft,
+        top: popoverTop,
+        width: "80%",
+        maxHeight: popoverMaxHeight,
+        transform: "translateX(-50%)",
+        pointerEvents: "auto",
+      }} 
+  
       onMouseDown={(e) => e.stopPropagation()}
       onMouseMove={(e) => e.stopPropagation()}
       onMouseUp={(e) => e.stopPropagation()}
@@ -437,13 +465,28 @@ function MemberProfileCard({
       onTouchStart={(e) => e.stopPropagation()}
       onTouchMove={(e) => e.stopPropagation()}
       onTouchEnd={(e) => e.stopPropagation()}
-    >
+    > 
+  {/* Small pointer triangle: the card opens from the selected member node like a callout. */}
+      <div
+        className="relative h-3 pointer-events-none"
+        style={{ left: arrowLeft - popoverWidth / 2 }}
+      >
+      
+      <div
+          className="w-0 h-0 border-x-[11px] border-b-[12px] border-x-transparent"
+          style={{ borderBottomColor: "rgba(250,245,236,0.92)" }}
+        />
+      </div>
+
+      <div className="mx-auto h-0 w-0 border-x-[12px] border-b-[12px] border-x-transparent border-b-[#F8EED8]" />
+      
       {/* Card — frosted-glass bg in a separate layer so backdrop-filter isn't broken by overflow:hidden */}
-      <div className="mx-2 mb-2 relative shadow-2xl rounded-3xl">
-        {/* Frosted glass background layer (no overflow:hidden so blur works) */}
+    <div className="relative shadow-2xl rounded-3xl overflow-y-auto overscroll-contain" style={{ maxHeight: popoverMaxHeight - 12 }}>
+
+      {/* Frosted glass background layer (no overflow:hidden so blur works) */}
         <div className="absolute inset-0 rounded-3xl pointer-events-none" style={{ background: "rgba(250,245,236,0.55)", backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", border: "1px solid rgba(196,174,136,0.45)" }} />
         {/* Content layer with overflow:hidden for child border-radius clipping */}
-        <div className="relative rounded-3xl overflow-hidden">
+        <div className="relative rounded-3xl overflow-visible">
 
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1">
@@ -452,16 +495,28 @@ function MemberProfileCard({
 
         {/* ── Portrait + headline ─────────────────────────────────────────── */}
         <div className="px-4 pt-2 pb-3 flex items-start gap-4 relative">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onDismiss();
-            }}
-            className="absolute top-0 right-3 w-8 h-8 flex items-center justify-center rounded-full transition-colors active:bg-[#E8DDD0]/60"
-            style={{ color: "#A89070" }}
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="absolute top-0 right-3 flex items-center gap-1.5">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onEditProfile(member.id);
+              }}
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-full transition-colors active:opacity-70"
+              style={{ background: "#EDE4D8", color: "#6B4020" }}
+            >
+              编辑信息
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDismiss();
+              }}
+              className="w-8 h-8 flex items-center justify-center rounded-full transition-colors active:bg-[#E8DDD0]/60"
+              style={{ color: "#A89070" }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
           {/* Portrait */}
           <div className="flex-shrink-0">
@@ -534,6 +589,29 @@ function MemberProfileCard({
 
         {/* ── Action buttons ────────────────────────────────────────────────── */}
         <div className="px-4 py-4 flex flex-col gap-2.5">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onViewProfile(member.id);
+            }}
+            className="w-full py-3 rounded-2xl font-medium text-[13px] active:opacity-80 transition-opacity"
+            style={{ background: "#C95C3F", color: "#FFF8F5" }}
+          >
+            查看 {member.firstName} 的更多信息
+          </button>
+
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onAddMember(member.id);
+            }}
+            className="w-full py-3 rounded-2xl font-semibold text-[13px] active:opacity-80 transition-opacity flex items-center justify-center gap-2"
+            style={{ background: "#2D1A08", color: "#F5EFE6" }}
+          >
+            <UserPlus className="w-4 h-4" />
+            添加 {member.firstName} 的亲属
+          </button>
+
           {!isPerspectiveCenter && (
             <button
               onClick={(e) => {
@@ -541,26 +619,17 @@ function MemberProfileCard({
                 onSwitchPerspective(member.id);
               }}
               className="w-full py-3 rounded-2xl font-semibold text-[13px] active:opacity-80 transition-opacity flex items-center justify-center gap-2"
-              style={{ background: "#2D1A08", color: "#F5EFE6" }}
+              style={{ border: "1.5px solid #D4C4A8", color: "#4A2E0E", background: "rgba(255,255,255,0.4)" }}
             >
               <span style={{ fontSize: 15 }}>⇄</span>
               切换到 {member.firstName} 的视角
             </button>
           )}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onViewProfile(member.id);
-            }}
-            className="w-full py-3 rounded-2xl font-medium text-[13px] active:opacity-80 transition-opacity"
-            style={{ border: "1.5px solid #D4C4A8", color: "#4A2E0E", background: "rgba(255,255,255,0.4)" }}
-          >
-            查看 {member.firstName} 的更多信息
-          </button>
         </div>
 
         </div>{/* end content layer */}
       </div>{/* end outer card */}
+      
     </div>
   );
 }
@@ -570,13 +639,12 @@ function MemberProfileCard({
 const LABEL_H = 36; // px reserved above avatar for the relationship pill
 
 function MemberNode({
-  node, isSelf, isSelected, onClick, onAddMember, perspectiveId, nodeMap, rels, scale,
+  node, isSelf, isSelected, onClick, perspectiveId, nodeMap, rels, scale,
 }: {
   node: LayoutNode;
   isSelf: boolean;
   isSelected: boolean;
   onClick: () => void;
-  onAddMember: () => void;
   perspectiveId: number;
   nodeMap: Map<number, LayoutNode>;
   rels: Rel[];
@@ -586,7 +654,7 @@ function MemberNode({
   const dead = !!member.deathDate;
   const size = isMe ? NODE_R * 2 + 10 : NODE_R * 2;
   const fw = size + 20;
-  const foW = fw + 96; // extra room for the hover Add button
+  const foW = fw + 160; // extra room for the hover Add button
   const fh = size + 52 + LABEL_H;
 
   const relInfo = !isMe ? getRelationTitle(node, perspectiveId, nodeMap, rels) : null;
@@ -658,7 +726,7 @@ function MemberNode({
           )}
           {isMe && (
             <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm">
-              Viewing
+              视角主人公
             </span>
           )}
           {!isMe && isSelf && (
@@ -666,21 +734,10 @@ function MemberNode({
               You
             </span>
           )}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onAddMember();
-            }}
-            className="absolute -right-14 top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-full bg-[#FDFAF5]/95 border border-[#D4C4A8]/70 px-3 py-2 text-[10px] font-bold text-[#C95C3F] shadow-md transition-transform active:scale-95"
-            aria-label={`Add member related to ${fullName(member)}`}
-          >
-            <UserPlus className="w-3 h-3" />
-            Add
-          </button>
+
         </div>
 
-        {/* ── Name + years ── */}
+        {/* ── Name ── */}
         <div className="text-center mt-3.5 px-1">
           <div
             className={`text-[11px] font-medium leading-tight transition-colors ${
@@ -694,6 +751,7 @@ function MemberNode({
             {fullName(member)}
           </div>
         </div>
+
       </div>
     </foreignObject>
   );
@@ -701,8 +759,8 @@ function MemberNode({
 
 // ── Generation labels ─────────────────────────────────────────────────────────
 const GEN_LABELS: Record<number, string> = {
-  3: "曾祖辈", 2: "祖辈", 1: "父母",
-  0: "他们那一代", "-1": "子女", "-2": "孙辈",
+  3: "曾祖辈", 2: "祖辈", 1: "我们的上一代",
+  0: "我这一代", "-1": "我的下一代", "-2": "孙辈",
 };
 function GenLabels({ nodes, maxGen }: { nodes: LayoutNode[]; maxGen: number }) {
   const gens = [...new Set(nodes.map((n) => n.gen))].sort((a, b) => b - a);
@@ -1217,7 +1275,7 @@ export default function Tree() {
       draft.longerMemoryText,
       draft.sharedMemory,
     ]).join("\n\n");
-    
+
     if (memoryContent) {
       await createMemory.mutateAsync({
         familyId: activeFamilyId,
@@ -1238,6 +1296,19 @@ export default function Tree() {
     setSelectedMemberId(created.id);
     setPendingFocusMemberId(created.id);
   }, [activeFamilyId, addAnchorId, createMember, createRelationship, createMemory]);
+
+    const selectedProfileAnchor = useMemo(() => {
+       if (!layout || !selectedMemberId || selectedMemberId === activePerspectiveId) return null;
+    
+        const selectedNode = layout.nodes.find((node) => node.member.id === selectedMemberId);
+        if (!selectedNode) return null;
+    
+        return {
+          x: pan.x + selectedNode.x * scale,
+          y: pan.y + (selectedNode.y + NODE_R + 18) * scale,
+        };
+      }, [layout, selectedMemberId, activePerspectiveId, pan.x, pan.y, scale]);
+    
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loadingFamilies || loadingMembers || loadingRels) {
@@ -1272,7 +1343,7 @@ export default function Tree() {
       {/* ── Full-canvas pan/zoom area ─────────────────────────────────────────── */}
       <div
         ref={containerRef}
-        className="absolute inset-0 overflow-hidden"
+        className="absolute inset-0 overflow-visible"
         style={{ cursor: isPanning.current ? "grabbing" : "grab" }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -1352,7 +1423,6 @@ export default function Tree() {
                         setSelectedMemberId(node.member.id);
                         zoomToNode(node);
                       }}
-                      onAddMember={() => openAddMember(node.member.id)}
                       perspectiveId={activePerspectiveId ?? -1}
                       nodeMap={nodeMap}
                       rels={relationships}
@@ -1392,6 +1462,7 @@ export default function Tree() {
           isSaving={isAddingMember}
           onCancel={closeAddMember}
           onSave={submitAddMember}
+          
         />
 
         {/* Member profile card — slides up on node tap/click */}
@@ -1403,6 +1474,9 @@ export default function Tree() {
             nodeMap={nodeMap}
             rels={relationships}
             show={!!selectedMemberId && selectedMemberId !== activePerspectiveId}
+            anchor={selectedProfileAnchor}
+            onAddMember={(id) => openAddMember(id)}
+            onEditProfile={(id) => setLocation(`/people/${id}/edit`)}
             onDismiss={() => setSelectedMemberId(null)}
             onSwitchPerspective={switchPerspective}
             onViewProfile={(id) => setLocation(`/people/${id}`)}
